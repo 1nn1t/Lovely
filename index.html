@@ -520,13 +520,18 @@ body.nonav #nav{display:none}
 .pv-head{display:flex;flex-direction:column;align-items:center;padding:14px 0 12px;border-radius:20px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
 #account-drawer .foot{font-size:12px;opacity:.55;margin:0 4px;text-align:center}
 @media(prefers-reduced-motion:reduce){#account-drawer .dr-more{transition:none}}
+
+/* ===== shared map + location quests ===== */
+.map-shell{display:grid;gap:12px}.map-canvas{height:42vh;min-height:280px;border-radius:20px;overflow:hidden;border:1px solid #ffffff38;background:linear-gradient(145deg,#263c50,#172b3c);position:relative}
+.map-canvas .map-placeholder{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:radial-gradient(circle at 25% 25%,#ffffff18,transparent 42%),linear-gradient(135deg,#28445b,#142b40)}
+.map-toolbar{display:flex;gap:8px;flex-wrap:wrap}.quest-card{padding:0;overflow:hidden}.quest-banner{height:5px;background:var(--quest-accent,var(--accent))}.quest-head{display:flex;gap:12px;align-items:center;padding:14px 16px 4px}.quest-avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid var(--quest-border,var(--accent));flex:none}.quest-title{font-weight:850;letter-spacing:.035em;text-transform:uppercase;font-size:17px}.quest-body{padding:6px 16px 16px}.quest-check{display:flex;align-items:flex-start;gap:9px;margin:7px 0}.quest-check input{width:18px;flex:none;margin:2px 0}.quest-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.quest-meta{font-size:12px;opacity:.6;margin-top:5px}.map-user-row{display:flex;align-items:center;gap:10px}.map-user-row img{width:34px;height:34px;object-fit:cover;border-radius:50%;border:2px solid var(--bc,var(--accent))}.map-user-row .muted{margin-left:auto}.quest-form label{margin-top:10px}.quest-form textarea{min-height:76px}.mapkit-status{font-size:12px;opacity:.65}
 </style></head>
 <body class="nonav"><div id="bg"></div><div id="toast"></div><nav id="nav"></nav><main id="app"></main>
 <div id="maintenance-screen" role="status" aria-live="polite">
   <section class="maintenance-card">
     <div class="maintenance-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></div>
     <h1>Sorry Baby, Lovely is currently experiencing technical difficulties.</h1>
-    <p>I'm working as fast as i can to deliver the best experience. Thank you for your patience💙.</p>
+    <p>I'm working as fast as i can to deliver the best experience. Thank you for your patienceðŸ’™.</p>
   </section>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.js"></script>
@@ -542,24 +547,28 @@ const spring = (p, v, t, k, c, dt) => (v += (-k * (p - t) - c * v) * dt, [p + v 
 const ls = {get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }};
 const isDesk = () => matchMedia('(min-width:768px)').matches;
 const reduced = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
-let me, people = {}, notes = [], photos = [], photoErr = '', tab = 'home', adding = false, viewing = null, collapsed = ls.get('nav') === 'min', expandedMenu = false, navK = 1, tintT = .5, contactOpen = false, replyTo = null;
+let me, people = {}, notes = [], photos = [], quests = [], photoErr = '', tab = 'home', adding = false, viewing = null, collapsed = ls.get('nav') === 'min', expandedMenu = false, navK = 1, tintT = .5, contactOpen = false, replyTo = null;
 let drawerActive = false;
 let drawerStage = 1, pvTab = 'home', wantStage2 = false;
 let editing = null, lpSuppress = false, ghosts = new Set();   // ghosts: ids whose original text is showing
 const urlCache = {};
 const partner = () => Object.values(people).find(p => p.id !== me);
 const online = p => p && Date.now() - new Date(p.last_seen) < 75000;
-const defPresets = ["💼 Working","😴 Sleeping","🍽️ Eating","🚗 Commuting","🎮 Playing"];
+const defPresets = ["ðŸ’¼ Working","ðŸ˜´ Sleeping","ðŸ½ï¸ Eating","ðŸš— Commuting","ðŸŽ® Playing"];
 const seg = s => [...new Intl.Segmenter(undefined, {granularity: 'grapheme'}).segment((s || '').trim())].map(x => x.segment);
 const isEmoji = g => /\p{Extended_Pictographic}/u.test(g);
 const emojiKey = s => { const g = seg(s)[0] || ''; return isEmoji(g) ? g.replace(/\uFE0F/g, '') : ''; };
 const notifOn = () => 'Notification' in window && Notification.permission === 'granted' && ls.get('notif') !== 'off';
-const tabLabel = {notes: 'Messages'};   // the tab key stays 'notes'; only the label changes
+const tabLabel = {notes: 'Messages', map: 'Map'};
+const APPLE_MAPKIT_TOKEN = 'PASTE_MAPKIT_JS_TOKEN_HERE'; // Generate a restricted MapKit JS token in Apple Developer; never publish a private signing key.
+let mapkitLoading = null, mapInstance = null, mapAnnotations = [];
+let myLocation = null, locationWatch = null, locationLastSent = 0;   // the tab key stays 'notes'; only the label changes
 const dispName = p => !p ? 'Your partner' : p.id === me ? p.name : ((people[me]?.theme || {}).nickThem || p.name);
 const icons = {
   home: '<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
   notes: '<path d="M4 4h16v13H8l-4 3V4Z"/>' ,
   photos: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-4 4 3 3-2 4 3"/>',
+  map: '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15M15 6v15"/>',
   settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'};
 
 /* ===== data ===== */
@@ -656,13 +665,15 @@ async function boot(){
     if (error) throw error;
   }
   ps.forEach(p => people[p.id] = p);
-  const [{ data: ns, error: ne }, { data: ph, error: phe }] = await Promise.all([
+  const [{ data: ns, error: ne }, { data: ph, error: phe }, { data: qs, error: qe }] = await Promise.all([
     sb.from('notes').select('*').order('created_at').limit(100),
-    sb.from('photos').select('*').order('created_at', {ascending: false}).limit(200)]);
+    sb.from('photos').select('*').order('created_at', {ascending: false}).limit(200),
+    sb.from('quests').select('*').order('created_at', {ascending: false}).limit(100)]);
   if (ne) throw ne;
-  notes = ns; photos = ph || []; photoErr = phe ? phe.message : '';
+  notes = ns; photos = ph || []; quests = qe ? [] : (qs || []); photoErr = phe ? phe.message : '';
+  if (qe) console.warn('Quests table not ready; run map_quests.sql.', qe.message);
   await signed(photos.map(x => x.path));
-  const fields = ['status', 'emoji', 'name', 'avatar_url', 'border_color', 'theme'];
+  const fields = ['status', 'emoji', 'name', 'avatar_url', 'border_color', 'theme', 'location_lat', 'location_lng', 'location_updated_at'];
   sb.channel('us')
     .on('postgres_changes', {event: '*', schema: 'public', table: 'profiles'}, async ({new: p}) => {
       const old = people[p.id]; people[p.id] = p;
@@ -692,6 +703,11 @@ async function boot(){
     if (e.eventType === 'DELETE') photos = photos.filter(x => x.id !== e.old.id);
     else if (e.eventType === 'INSERT' && !photos.some(x => x.id === e.new.id)) { await signed([e.new.path]); photos.unshift(e.new); }
     if (tab === 'photos') render();
+  }).subscribe();
+  sb.channel('us-quests').on('postgres_changes', {event:'*', schema:'public', table:'quests'}, e => {
+    if (e.eventType === 'DELETE') quests = quests.filter(q => q.id !== e.old.id);
+    else { const i = quests.findIndex(q => q.id === e.new.id); if (i < 0) quests.unshift(e.new); else quests[i] = e.new; }
+    if (tab === 'map') render();
   }).subscribe();
   heartbeat(); setInterval(heartbeat, 30000);
   document.addEventListener('visibilitychange', heartbeat);
@@ -891,7 +907,7 @@ function renderPv(){   // live preview of how this user looks to the other perso
   const box = $('#drawer-pv'); if (!box) return;
   const m = people[me] || {}, d = cardData(m, {name: $('#drawer-name')?.value.trim() || m.name, border: $('#drawer-border-color')?.value || m.border_color || '#e0457b', online: true, mini: true});
   box.innerHTML = pvTab === 'msg'
-    ? `<div class="pv-head">${d.avatar ? `<img class="messages-avatar" src="${esc(d.avatar)}" alt="" style="border-color:${esc(d.border)}">` : `<div class="messages-avatar messages-avatar-fallback" style="border-color:${esc(d.border)}" aria-hidden="true">👤</div>`}<div class="messages-title online">${esc(d.name)}</div></div>`
+    ? `<div class="pv-head">${d.avatar ? `<img class="messages-avatar" src="${esc(d.avatar)}" alt="" style="border-color:${esc(d.border)}">` : `<div class="messages-avatar messages-avatar-fallback" style="border-color:${esc(d.border)}" aria-hidden="true">ðŸ‘¤</div>`}<div class="messages-title online">${esc(d.name)}</div></div>`
     : profileCard(d);
   $$('#account-drawer [data-pv]').forEach(b => b.classList.toggle('on', b.dataset.pv === pvTab));
 }
@@ -904,7 +920,7 @@ function fillDrawer(keepName){
   const prev = keepName ? $('#drawer-name')?.value : null, prevBc = keepName ? $('#drawer-border-color')?.value : null;
   const m = people[me] || {}, url = m.avatar_url && urlCache[m.avatar_url], bc = m.border_color || '#e0457b', hasBn = !!m.theme?.banner?.path;
   $('#account-drawer').innerHTML = `
-    <div class="dav" style="--bc:${bc}"><div class="av">${url ? `<img src="${url}">` : '👤'}</div>
+    <div class="dav" style="--bc:${bc}"><div class="av">${url ? `<img src="${url}">` : 'ðŸ‘¤'}</div>
       <div><button class="ghost" id="drawer-change-avatar">Change Picture</button></div>
       <input id="drawer-avatar-file" type="file" accept="image/*" hidden></div>
     <label>Display Name<input id="drawer-name" value="${esc(m.name)}"></label>
@@ -964,7 +980,7 @@ function buildNav(){
     dr.oninput = e => { if (e.target.id === 'drawer-name' || e.target.id === 'drawer-border-color') renderPv(); };
     fillDrawer(); dr.inert = true;   // content exists before the first pull
   }
-  $('#tgl').textContent = collapsed ? '»' : '«';
+  $('#tgl').textContent = collapsed ? 'Â»' : 'Â«';
   syncTabs();
 }
 function initNav(){
@@ -1053,7 +1069,7 @@ const avatarOf = p => p?.avatar_url ? urlCache[p.avatar_url] || '' : '';
 const bannerOf = p => { const b = p?.theme?.banner?.path; return b ? urlCache[b] || '' : ''; };
 const cardData = (p, o = {}) => ({name: dispName(p), avatar: avatarOf(p), border: p.border_color || '#e0457b', emoji: p.emoji || '', status: p.status || '', banner: bannerOf(p), online: online(p), ...o});
 const profileCard = d => `<div class="card hero-card${d.mini ? ' mini' : ''}"><div class="hero-banner${d.banner ? ' has' : ''}"${d.banner ? ` style="background-image:url(${esc(JSON.stringify(d.banner))})"` : ''}></div>
-  <div class="hero-row"><div class="hero-av" style="--bc:${esc(d.border)}"><div class="hero-avimg">${d.avatar ? `<img src="${esc(d.avatar)}" alt="">` : '👤'}</div><i class="hero-dot${d.online ? ' on' : ''}"></i></div>
+  <div class="hero-row"><div class="hero-av" style="--bc:${esc(d.border)}"><div class="hero-avimg">${d.avatar ? `<img src="${esc(d.avatar)}" alt="">` : 'ðŸ‘¤'}</div><i class="hero-dot${d.online ? ' on' : ''}"></i></div>
     <div class="hero-txt"><div class="hero-name">${esc(d.name)}</div><div class="hero-status">${esc(d.emoji)} ${esc(d.status)}</div></div></div></div>`;
 const heroHome = p => !p ? '<div class="card gl hero"><p class="muted">Waiting for your partner to create their account.</p></div>'
   : profileCard(cardData(p)) + `<p class="hero-seen muted">${online(p) ? 'Online now' : 'Last seen ' + esc(new Date(p.last_seen).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'}))}</p>`;
@@ -1061,11 +1077,11 @@ const opts = (list, cur) => list.map(([v, n]) => `<option value="${esc(v)}" ${cu
 /* ===== reply threads, connector lines, reply-bar spring ===== */
 let replyGhost = null, threadId = null, threadEnter = false, threadLeaving = false, up = new Map(), kids = new Map();
 const rv = () => replyTo || replyGhost;   // the ghost keeps the text on screen while the bar shrinks
-const parseNote = n => {   // text = [✎<original>\n][↪#id from: quote\n]body
+const parseNote = n => {   // text = [âœŽ<original>\n][â†ª#id from: quote\n]body
   let t = n.text || '', orig = null, edited = false;
-  const e = /^✎(\S*)\n([\s\S]*)$/.exec(t);
+  const e = /^âœŽ(\S*)\n([\s\S]*)$/.exec(t);
   if (e) { edited = true; t = e[2]; try { orig = decodeURIComponent(e[1]); } catch { orig = e[1]; } }
-  const m = /^↪(?:#([\w-]+))? ([^:\n]+): ([^\n]*)\n([\s\S]*)$/.exec(t);
+  const m = /^â†ª(?:#([\w-]+))? ([^:\n]+): ([^\n]*)\n([\s\S]*)$/.exec(t);
   return m ? {to: m[1] || null, from: m[2], quote: m[3], body: m[4], edited, orig} : {to: null, quote: null, body: t, edited, orig};
 };
 function linkOf(n){   // the message n replies to (by id, or by quoted text for older replies)
@@ -1193,17 +1209,71 @@ function syncReply(){   // after every render: restore the bar where the spring 
   if (Math.abs(rp.p - rpTarget()) > .001) rpTo(rpTarget(), rp.v); else rpDone();
 }
 function setReply(r){ if (replyTo) replyGhost = replyTo; replyTo = r; if (r) replyGhost = null; render(); if (r) $('#nt')?.focus(); }
+function questCard(q){
+  const owner = people[q.owner_id] || {}, av = owner.avatar_url && urlCache[owner.avatar_url];
+  const items = Array.isArray(q.items) ? q.items : [];
+  const accent = /^#[0-9a-f]{6}$/i.test(q.accent || '') ? q.accent : '#e0457b';
+  return `<article class="card gl quest-card" style="--quest-accent:${accent};--quest-border:${esc(owner.border_color || accent)}"><div class="quest-banner"></div>
+    <div class="quest-head">${av ? `<img class="quest-avatar" src="${esc(av)}" alt="">` : '<div class="quest-avatar" style="display:grid;place-items:center">ðŸ‘¤</div>'}<div style="min-width:0"><div class="quest-title">${esc(q.title)}</div><div class="quest-meta">${esc(owner.name || 'A user')} Â· ${new Date(q.created_at).toLocaleString()}</div></div></div>
+    <div class="quest-body"><p style="color:var(--quest-accent);font-weight:650;margin:8px 0">+ â™¥ ${esc(owner.name || 'Your partner')} will appreciate this</p><p style="white-space:pre-wrap;margin:8px 0">${esc(q.description || '')}</p>${items.length ? `<div>${items.map((it,i)=>`<label class="quest-check"><input type="checkbox" disabled><span>${esc(it)}</span></label>`).join('')}</div>`:''}
+      <div class="quest-actions"><button data-route="${esc(q.id)}">Set as destination</button><button class="ghost" data-open-pin="${esc(q.id)}">Open in Apple Maps</button></div></div></article>`;
+}
+async function loadMapKit(){
+  if (window.mapkit?.Map) return true;
+  if (!APPLE_MAPKIT_TOKEN || APPLE_MAPKIT_TOKEN.includes('PASTE_')) return false;
+  if (!mapkitLoading) mapkitLoading = new Promise((resolve,reject)=>{
+    const script=document.createElement('script'); script.src='https://cdn.apple-mapkit.com/mk/6.x.x/mapkit.js'; script.onload=()=>{try{mapkit.init({authorizationCallback:done=>done(APPLE_MAPKIT_TOKEN)});resolve(true)}catch(e){reject(e)}}; script.onerror=reject; document.head.appendChild(script);
+  });
+  return mapkitLoading;
+}
+function openAppleMaps(lat,lng){ if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng))) return toast('This pin has no valid coordinates.'); const mode=$('#map-mode')?.value || 'd'; window.open(`https://maps.apple.com/?daddr=${encodeURIComponent(lat+','+lng)}&dirflg=${mode}`,'_blank','noopener'); }
+async function refreshMap(){
+  const status=$('#map-status'), canvas=$('#map-canvas'); if(!canvas)return;
+  const ready=await loadMapKit();
+  if(!ready){ if(status)status.textContent='Add your restricted Apple MapKit JS token to APPLE_MAPKIT_TOKEN in the app code to render the live Apple map. Apple Maps directions links still work.'; return; }
+  try{
+    const mine=people[me]||{}, other=partner()||{};
+    const center=mine.location_lat!=null ? new mapkit.Coordinate(Number(mine.location_lat),Number(mine.location_lng)) : (other.location_lat!=null ? new mapkit.Coordinate(Number(other.location_lat),Number(other.location_lng)) : new mapkit.Coordinate(37.3349,-122.009));
+    if(!mapInstance){canvas.innerHTML='';mapInstance=new mapkit.Map(canvas,{center,showsCompass:mapkit.FeatureVisibility.Visible,showsScale:mapkit.FeatureVisibility.Visible});}
+    mapInstance.removeAnnotations(mapAnnotations);mapAnnotations=[];
+    const add=(lat,lng,title,subtitle,color,isQuest=false)=>{if(lat==null||lng==null)return;const a=new mapkit.MarkerAnnotation(new mapkit.Coordinate(Number(lat),Number(lng)),{title,subtitle,glyphText:'â€¢',color});if(isQuest)a.addEventListener('select',()=>openAppleMaps(lat,lng));mapAnnotations.push(a)};
+    const mep=people[me]||{}, pp=partner()||{}; add(mep.location_lat,mep.location_lng,mep.name||'You','Your shared location',mep.theme?.accent||'#e0457b');add(pp.location_lat,pp.location_lng,pp.name||'Partner','Partner shared location',pp.theme?.accent||'#4b9cff');
+    quests.forEach(q=>add(q.latitude,q.longitude,q.title,q.description,q.accent||'#e0457b',true));
+    mapInstance.addAnnotations(mapAnnotations); if(mapAnnotations.length>1) mapInstance.showItems(mapAnnotations,{animate:true,padding:new mapkit.Padding(36,24,36,24)}); if(status)status.textContent='Apple Maps Â· Shared locations update when either person shares their location.';
+  }catch(e){if(status)status.textContent='MapKit could not initialize: '+e.message;}
+}
+async function shareMyLocation(){
+  if(locationWatch !== null){
+    navigator.geolocation.clearWatch(locationWatch); locationWatch=null;
+    const {error}=await sb.from('profiles').update({location_lat:null,location_lng:null,location_updated_at:null}).eq('id',me);
+    if(error){toast('Sharing stopped on this device, but the saved location could not be cleared: '+error.message);return;}
+    people[me]={...people[me],location_lat:null,location_lng:null,location_updated_at:null};myLocation=null;toast('Location sharing stopped.');render();return;
+  }
+  if(!navigator.geolocation)return toast('Location services are not available in this browser.');
+  toast('Choose Allow to share your location with your partner.');
+  locationWatch=navigator.geolocation.watchPosition(async pos=>{
+    const now=Date.now(); if(now-locationLastSent<20000 && locationLastSent) return;
+    locationLastSent=now;
+    const lat=pos.coords.latitude,lng=pos.coords.longitude,updated=new Date().toISOString();
+    const {error}=await sb.from('profiles').update({location_lat:lat,location_lng:lng,location_updated_at:updated}).eq('id',me);
+    if(error){toast('Could not update shared location: '+error.message);navigator.geolocation.clearWatch(locationWatch);locationWatch=null;render();return;}
+    people[me]={...people[me],location_lat:lat,location_lng:lng,location_updated_at:updated};myLocation=window.mapkit ? new mapkit.Coordinate(lat,lng) : {latitude:lat,longitude:lng};
+    if(tab==='map'){render();}
+  },e=>{navigator.geolocation.clearWatch(locationWatch);locationWatch=null;toast(e.code===1?'Location permission was denied.':'Could not get your location: '+e.message);render();},{enableHighAccuracy:true,timeout:15000,maximumAge:15000});
+  render();
+}
+
 const views = {
   home: (m, th) => `${heroHome(partner())}
     <div class="card gl"><b>Your status</b>
       <div class="chips" style="margin-top:8px">${(th.presets || defPresets).map(x => `<button class="${x === m.emoji + ' ' + m.status ? '' : 'ghost'}" data-preset="${esc(x)}">${esc(x)}</button>`).join('')}${adding ? '' : '<button class="ghost" id="addbtn">+ Add status</button>'}</div>
-      ${adding ? `<div class="row"><input id="ne" style="max-width:64px" placeholder="😀" aria-label="Emoji"><input id="nx" placeholder="Status name" aria-label="Status name"></div>
+      ${adding ? `<div class="row"><input id="ne" style="max-width:64px" placeholder="ðŸ˜€" aria-label="Emoji"><input id="nx" placeholder="Status name" aria-label="Status name"></div>
         <div class="row" style="margin-top:6px"><button id="addok">Add and use</button><button class="ghost" id="canc">Cancel</button></div>
         <div id="aerr" class="muted"></div>` : ''}</div>`,
   notes(){
     const who = partner(), name = dispName(who), av = who?.avatar_url ? urlCache[who.avatar_url] : '', border = who?.border_color || 'var(--accent)', th = people[me]?.theme || {}, cb = latestChatBg() || {};
     return `<section class="messages" aria-label="Messages">
-      <header class="messages-head">${av ? `<img class="messages-avatar" src="${esc(av)}" alt="${esc(name)}" style="border-color:${esc(border)}">` : `<div class="messages-avatar messages-avatar-fallback" style="border-color:${esc(border)}" aria-hidden="true">👤</div>`}
+      <header class="messages-head">${av ? `<img class="messages-avatar" src="${esc(av)}" alt="${esc(name)}" style="border-color:${esc(border)}">` : `<div class="messages-avatar messages-avatar-fallback" style="border-color:${esc(border)}" aria-hidden="true">ðŸ‘¤</div>`}
         <div class="contact-wrap"><div class="messages-title gl ${online(who) ? 'online' : ''}${contactOpen ? ' open' : ''}" id="contact">
           <div class="contact-head" role="button" tabindex="0" data-contact aria-expanded="${contactOpen}"><span>${esc(name)}</span><svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
           <div class="contact-body"><div class="contact-inner">
@@ -1218,7 +1288,7 @@ const views = {
             <div class="messages-list" id="note-list" aria-live="polite"><svg class="links"></svg>${notes.length ? notes.map((n, i) => msgHtml(n, i)).join('')
         : '<p class="messages-empty">This is the beginning of the conversation.<br>Say hello!</p>'}</div>
      </section>
-    <div class="message-composer gl"><input id="nt" placeholder="${editing ? 'Edit message…' : replyTo ? `Reply to ${esc(replyTo.from)}…` : 'Message'}" aria-label="${editing ? 'Edit message' : replyTo ? 'Write a reply' : 'Write a message'}" autocomplete="off">${editing ? '<button class="ghost" id="cancel-edit" type="button" aria-label="Cancel edit"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' : ''}
+    <div class="message-composer gl"><input id="nt" placeholder="${editing ? 'Edit messageâ€¦' : replyTo ? `Reply to ${esc(replyTo.from)}â€¦` : 'Message'}" aria-label="${editing ? 'Edit message' : replyTo ? 'Write a reply' : 'Write a message'}" autocomplete="off">${editing ? '<button class="ghost" id="cancel-edit" type="button" aria-label="Cancel edit"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' : ''}
       <button id="send" aria-label="Send message" title="Send"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>`;
   },
   photos: () => `<div class="card gl"><div class="row" style="align-items:center"><button id="padd">+ Add photos</button>
@@ -1226,6 +1296,29 @@ const views = {
     ${photoErr ? `<p class="muted">Photos aren't set up yet. Run update2.sql in Supabase. (${esc(photoErr)})</p>` : ''}
     ${photos.length ? `<div class="grid">${photos.map(x => `<div data-ph="${x.id}"><img loading="lazy" src="${urlCache[x.path] || ''}" alt=""></div>`).join('')}</div>`
       : (photoErr ? '' : '<p class="muted">No photos yet. Add the first one.</p>')}</div>`,
+  map(){
+    const who = partner(), my = people[me] || {}, other = who || {};
+    const locText = p => p.location_updated_at ? new Date(p.location_updated_at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}) : 'Not sharing';
+    const avatar = p => p.avatar_url && urlCache[p.avatar_url] ? `<img src="${esc(urlCache[p.avatar_url])}" style="--bc:${esc(p.border_color || 'var(--accent)')}" alt="">` : `<span class="quest-avatar" style="display:grid;place-items:center">ðŸ‘¤</span>`;
+    return `<div class="map-shell"><div class="card gl"><div class="row" style="align-items:center;justify-content:space-between"><div><b>Map</b><div class="muted">Your shared locations and saved pins</div></div><button id="map-share">${locationWatch === null ? 'Share my location' : 'Stop sharing'}</button></div>
+      <div class="map-user-row" style="margin-top:14px">${avatar(my)}<b>${esc(my.name || 'You')}</b><span class="muted">${locText(my)}</span></div>
+      <div class="map-user-row" style="margin-top:9px">${avatar(other)}<b>${esc(other.name || 'Partner')}</b><span class="muted">${locText(other)}</span></div>
+      <p class="mapkit-status" id="map-status">Location sharing is opt-in. MapKit JS requires an Apple Developer MapKit JS token.</p></div>
+      <div class="map-canvas" id="map-canvas"><div class="map-placeholder"><div><div style="font-size:34px">âŒ–</div><b>Lovely Map</b><p class="muted">Enable location sharing and configure MapKit JS to see both users here.</p></div></div></div>
+      <div class="map-toolbar"><button id="quest-new">ï¼‹ Drop a pin / create quest</button><button class="ghost" id="map-refresh">Refresh map</button></div>
+      <h3 style="margin:8px 2px 0">Shared pins</h3>
+      ${quests.length ? quests.map(q => questCard(q)).join('') : '<div class="card gl muted">No pins yet. Create one to leave a destination, instructions, or a shopping list.</div>'}
+      <div class="card gl quest-form" id="quest-form" hidden><h3 style="margin-top:0">Create a pin</h3>
+        <label>Title<input id="q-title" maxlength="70" placeholder="Flowers for a Lady"></label>
+        <label>Description<textarea id="q-desc" maxlength="500" placeholder="Leave instructions or a note..."></textarea></label>
+        <label>Items / checklist <span class="muted">(one item per line, optional)</span><textarea id="q-items" maxlength="1200" placeholder="Bouquet
+A handwritten card"></textarea></label>
+        <label>Location latitude<input id="q-lat" type="number" step="any" placeholder="Use current location or enter coordinates"></label>
+        <label>Location longitude<input id="q-lng" type="number" step="any" placeholder="Longitude"></label>
+        <div class="row"><button class="ghost" id="quest-use-location">Use my current location</button><label style="flex:0 0 72px;margin:0">Accent<input id="q-accent" type="color" value="${esc(my.theme?.accent || '#e0457b')}" aria-label="Quest accent"></label></div>
+        <div class="quest-actions"><button id="quest-save">Create pin</button><button class="ghost" id="quest-cancel">Cancel</button></div><p class="muted" id="quest-error"></p></div>
+    </div>`;
+  },
   settings(m, th){
     const pct = Math.round(clamp(Number(th.navScale) || 1, .8, 1.2) * 100), ti = clamp(Number(th.tint ?? 2), 0, 4);
     return `<div class="card gl"><h3 style="margin-top:0">You</h3>
@@ -1243,6 +1336,7 @@ const views = {
 };
 function render(){
     const entering = threadEnter;
+  if(tab==='map' && mapInstance){ mapInstance.destroy(); mapInstance=null; mapAnnotations=[]; }
   const nl0 = $('#note-list'), prevTop = nl0 ? nl0.scrollTop : 0, atBottom = !nl0 || nl0.scrollHeight - nl0.scrollTop - nl0.clientHeight < 80;
   const act = document.activeElement?.id, keep = {};
   ['nt', 'ne', 'nx', 'cn-them', 'cn-me'].forEach(id => { const el = $('#' + id); if (el) keep[id] = el.value; });
@@ -1252,6 +1346,7 @@ function render(){
   app.innerHTML = views[tab](m, m.theme || {}) + (vp ? `...unchanged...` : '') + (threadId && tab === 'notes' ? threadHtml() : '');
     const nl1 = $('#note-list'); if (nl1 && !atBottom) nl1.scrollTop = prevTop;
   sizeContact(); syncReply();
+  if(tab==='map') requestAnimationFrame(refreshMap);
   Object.entries(keep).forEach(([id, v]) => { const el = $('#' + id); if (el) el.value = v; });
   if (keep[act] !== undefined) $('#' + act)?.focus();
   requestAnimationFrame(() => {
@@ -1282,16 +1377,16 @@ const actions = {
       if (!n) { editing = null; render(); return; }
       const p = parseNote(n);
       if (body !== p.body) {
-        const raw = n.text || '', eh = (/^✎\S*\n/.exec(raw) || [''])[0], rest = raw.slice(eh.length);   // eh = existing edit header (the first original is kept)
+        const raw = n.text || '', eh = (/^âœŽ\S*\n/.exec(raw) || [''])[0], rest = raw.slice(eh.length);   // eh = existing edit header (the first original is kept)
         const rh = p.quote != null ? rest.slice(0, rest.length - p.body.length) : '';
-        const text = (eh || `✎${encodeURIComponent(p.body)}\n`) + rh + body;
+        const text = (eh || `âœŽ${encodeURIComponent(p.body)}\n`) + rh + body;
         const { data, error } = await sb.from('notes').update({text}).eq('id', n.id).select().single();
         if (error) { toast(error.code === 'PGRST116' ? 'Could not edit: Supabase blocked it. Add an update policy on notes.' : 'Could not edit: ' + error.message); return; }
         const i = notes.findIndex(x => x.id === n.id); if (i >= 0) notes[i] = data;
       }
       editing = null; $('#nt').value = ''; render(); return;
     }
-    const t = replyTo ? `↪#${replyTo.id} ${replyTo.from}: ${replyTo.text}\n${body}` : body;
+    const t = replyTo ? `â†ª#${replyTo.id} ${replyTo.from}: ${replyTo.text}\n${body}` : body;
     const { data, error } = await sb.from('notes').insert({text: t}).select().single();
     if (error) { toast('Could not send: ' + error.message); return; }
     $('#nt').value = '';
@@ -1309,6 +1404,17 @@ const actions = {
     if (error) { toast('Could not delete: ' + error.message); return; }
     await sb.storage.from('media').remove([ph.path]);
     photos = photos.filter(x => x.id !== ph.id); viewing = null; render();
+  },
+  'map-share': shareMyLocation,
+  'map-refresh': refreshMap,
+  'quest-new'(){ const f=$('#quest-form'); if(f) f.hidden=false; },
+  'quest-cancel'(){ const f=$('#quest-form'); if(f)f.hidden=true; },
+  'quest-use-location'(){ if(!navigator.geolocation)return toast('Location services unavailable.');navigator.geolocation.getCurrentPosition(p=>{$('#q-lat').value=p.coords.latitude;$('#q-lng').value=p.coords.longitude;},e=>toast(e.message),{enableHighAccuracy:true,timeout:12000}); },
+  async 'quest-save'(){
+    const title=$('#q-title').value.trim(),description=$('#q-desc').value.trim(),latitude=Number($('#q-lat').value),longitude=Number($('#q-lng').value),items=$('#q-items').value.split('\n').map(x=>x.trim()).filter(Boolean),accent=$('#q-accent').value;
+    const err=$('#quest-error'); if(!title){err.textContent='Add a title first.';return;} if(!!$('#q-lat').value.trim()||!$('#q-lng').value.trim()||!Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180){err.textContent='Choose a valid pin location.';return;}
+    const {data,error}=await sb.from('quests').insert({owner_id:me,title,description,items,latitude,longitude,accent}).select().single();
+    if(error){err.textContent='Could not create pin: '+error.message+' (run map_quests.sql first)';return;} quests.unshift(data);render();toast('Pin shared.');
   },
   async sv(){
     const th = people[me].theme || {};
@@ -1543,6 +1649,8 @@ app.addEventListener('click', e => {
     if (note) startReply(note);
     return;
   }
+  const route=e.target.closest('[data-route]'); if(route){const q=quests.find(x=>String(x.id)===route.dataset.route);if(q)openAppleMaps(q.latitude,q.longitude);return;}
+  const pin=e.target.closest('[data-open-pin]');if(pin){const q=quests.find(x=>String(x.id)===pin.dataset.openPin);if(q)openAppleMaps(q.latitude,q.longitude);return;}
   const b = e.target.closest('[data-contact],[data-preset],[data-ph],[data-thread],[data-edited],button[id]'); if (!b) return;
   if (b.dataset.edited !== undefined) toggleGhost(b);
   else if (b.dataset.thread) { if (!b.closest('#thread')) openThread(b.dataset.thread); }

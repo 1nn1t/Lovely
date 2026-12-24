@@ -590,6 +590,11 @@ body.nonav #nav{display:none}
 .quest-pin-item{display:flex;align-items:flex-start;gap:7px;color:#f5f0e6}
 .quest-pin-item-mark{color:var(--gta-pink);font-weight:800;flex:none}
 .quest-pin-state{display:inline-flex;align-items:center;gap:5px;margin-top:10px;font:700 10px ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--gta-gold)}
+.quest-pin-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding-top:10px;border-top:1px solid #ffffff24}
+.quest-pin-footer .quest-pin-state{margin-top:0}
+.quest-pin-go{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:34px;padding:7px 13px;border:1px solid var(--gta-pink);border-radius:6px;background:var(--gta-pink);color:#111820;font:800 11px ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.quest-pin-go:active{transform:translateY(1px);filter:brightness(.92)}
+
 .quest-title{font:800 14px ui-monospace,monospace;letter-spacing:.03em;text-transform:uppercase}
 .quest-meta{font:10px ui-monospace,monospace;opacity:.55;margin-top:3px}
 .quest-body{padding:0 14px 14px;font-size:13px}
@@ -1368,8 +1373,10 @@ function refreshMap(){
       const pinDescription=q.description?`<div class="quest-pin-description">${esc(q.description)}</div>`:'';
       const pinChecklist=pinItems.length?`<div class="quest-pin-items">${pinItems.map(item=>`<div class="quest-pin-item"><span class="quest-pin-item-mark">▢</span><span>${esc(item)}</span></div>`).join('')}</div>`:'';
       const pinState=`<div class="quest-pin-state">${done?'✓ Cleared':'● Active'}</div>`;
-      const popup=`<div class="quest-pin-popup"><div class="quest-pin-banner" style="${pinBannerStyle}"><div class="quest-banner" style="background:${esc(ownerBorder)}"></div><div class="quest-pin-title">${esc(q.title)}</div><div class="quest-pin-appreciation"><span>＋♥</span><span>${esc(ownerName)} will appreciate this</span></div></div><div class="quest-pin-body">${pinDescription}${pinChecklist}${pinState}</div></div>`;
-      L.marker([Number(q.latitude),Number(q.longitude)],{icon}).addTo(mapInstance).bindPopup(popup);
+      const pinLat=Number(q.latitude), pinLng=Number(q.longitude);
+      const goToButton=`<button type="button" class="quest-pin-go" onclick="openAppleMaps(${pinLat},${pinLng})">Go to <span aria-hidden="true">↗</span></button>`;
+      const popup=`<div class="quest-pin-popup"><div class="quest-pin-banner" style="${pinBannerStyle}"><div class="quest-banner" style="background:${esc(ownerBorder)}"></div><div class="quest-pin-title">${esc(q.title)}</div><div class="quest-pin-appreciation"><span>＋♥</span><span>${esc(ownerName)} will appreciate this</span></div></div><div class="quest-pin-body">${pinDescription}${pinChecklist}<div class="quest-pin-footer">${pinState}${goToButton}</div></div></div>`;
+      L.marker([pinLat,pinLng],{icon}).addTo(mapInstance).bindPopup(popup);
     });
     if(pts.length){const bounds=L.latLngBounds(pts);mapInstance.fitBounds(bounds,{padding:[35,35],maxZoom:13});if(bounds.getNorthEast().equals(bounds.getSouthWest()))mapInstance.setZoom(13);}
     else mapInstance.setView([25.7617,-80.1918],10);
@@ -2235,24 +2242,8 @@ body .map-shell .quest-form#quest-form{
     });
   };
 
-  // Mission markers are direct destinations: tapping one opens Apple Maps.
-  // Keep their visual appearance and avoid opening a Leaflet popup first.
-  // The wrapper above rebuilds markers; attach a map-level delegated click
-  // handler to Leaflet's marker DOM so it works after each map refresh.
-  function handleMissionMarkerTap(e){
-    const markerEl=e.target.closest?.('.leaflet-marker-icon');
-    if(!markerEl||!mapInstance||!window.L)return;
-    const marker=Object.values(mapInstance._layers||{}).find(layer=>
-      layer instanceof L.Marker && layer.getElement && layer.getElement()===markerEl
-    );
-    if(!marker||!(markerEl.innerHTML||'').includes('gta-marker mission'))return;
-    const point=marker.getLatLng();
-    e.preventDefault();e.stopPropagation();
-    openAppleMaps(point.lat,point.lng);
-  }
-  document.addEventListener('click',e=>{
-    if(e.target.closest?.('#map-canvas .leaflet-marker-icon'))handleMissionMarkerTap(e);
-  },true);
+  // Mission marker taps use Leaflet's native popup so the mission banner
+  // appears first; its Go to button launches Apple Maps directions.
 
   // Keep the map's own refresh button wired to the new tap behavior.
   actions['map-refresh']=refreshMap;

@@ -1878,4 +1878,108 @@ function showErr(e){
 addEventListener('unhandledrejection', ev => showErr(ev.reason));
 addEventListener('error', ev => showErr(ev.error || ev.message));
 if (!MAINTENANCE_MODE) { initNav(); applyTheme(); boot().catch(showErr); }
-</script></body></html>
+</script><!-- Lovely upgrade: paste this whole block right before </body> in your app -->
+<style>
+/* full-screen map */
+body.mapfull{--mb:var(--message-composer-bottom,82px)}
+body.mapfull::after{display:none}
+body.mapfull #map-canvas{position:fixed;inset:0;z-index:0;height:auto;min-height:0;border:0;border-radius:0!important}
+body.mapfull #map-canvas::after{display:none}
+body.mapfull #map-canvas .leaflet-top{top:calc(env(safe-area-inset-top) + 62px)}
+body.mapfull #map-canvas .leaflet-bottom{bottom:calc(var(--mb) + 82px)}
+.maptop{position:fixed;z-index:4;top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;display:flex;justify-content:center;gap:8px}
+.maptop button{font-size:13px;font-weight:700}
+.maptop button.ghost{background:color-mix(in srgb,#101820 78%,transparent)}
+.mapsheet{position:fixed;z-index:4;left:10px;right:10px;bottom:var(--mb);max-width:520px;margin:0 auto;height:72px;display:flex;flex-direction:column;overflow:hidden;border-radius:26px;border:1px solid #ffffff30;background:color-mix(in srgb,#101820 80%,transparent);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);box-shadow:0 12px 34px #0006;transition:height .45s var(--ease)}
+.mapsheet.open{height:min(68dvh,calc(100dvh - var(--mb) - env(safe-area-inset-top) - 70px))}
+.mapsheet>.grab{flex:none;height:72px;border-radius:0;background:none;box-shadow:none;color:var(--ink);font-weight:700;touch-action:none}
+.mapsheet>.grab::before{content:""!important;position:absolute;inset:8px auto auto 50%;translate:-50% 0;width:44px;height:5px;padding:0;border-radius:3px;background:#ffffff66;-webkit-mask:none;mask:none}
+.mapsheet-body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 12px 16px;display:grid;gap:12px;align-content:start}
+body.mapfull .map-shell .quest-form{position:fixed;z-index:6;left:10px;right:10px;bottom:var(--mb);max-width:520px;margin:0 auto;max-height:68dvh;overflow-y:auto;background:#101820f2}
+@media(min-width:768px){
+  body.mapfull{--mb:16px}
+  body.mapfull #map-canvas,.maptop,.mapsheet,body.mapfull .map-shell .quest-form{left:206px}
+  body.mapfull.min #map-canvas,body.min .maptop,body.min .mapsheet,body.mapfull.min .map-shell .quest-form{left:88px}
+}
+/* iOS-style replies */
+#thread{background:rgba(0,0,0,.3);-webkit-backdrop-filter:blur(22px) saturate(140%);backdrop-filter:blur(22px) saturate(140%)}
+#ra{position:fixed;z-index:9;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;pointer-events:none;opacity:0;background:#ffffff24;color:#fff}
+#ra.armed{background:var(--accent)}
+@media(prefers-reduced-motion:reduce){.mapsheet{transition:none}}
+</style>
+<script>
+(() => {
+  let sheetOpen = false, startY = null, swiped = false, buzzed = false;
+  const setSheet = v => { sheetOpen = v; $('.mapsheet')?.classList.toggle('open', v); };
+
+  function arrangeMap(){
+    document.body.classList.toggle('mapfull', tab === 'map');
+    const shell = tab === 'map' && $('.map-shell'); if (!shell) return;
+    const top = document.createElement('div'), sheet = document.createElement('div');
+    top.className = 'maptop'; sheet.className = 'mapsheet' + (sheetOpen ? ' open' : '');
+    const active = quests.filter(q => !missionDone(q.id)).length;
+    sheet.innerHTML = `<button type="button" class="grab">${active} active mission${active === 1 ? '' : 's'}</button><div class="mapsheet-body"></div>`;
+    const info = $('#map-status').closest('.card');
+    top.append($('#quest-new'), $('#map-refresh'), $('#map-share'));
+    $('#quest-new').textContent = '+ Mission'; $('#map-refresh').textContent = 'Recenter';
+    $('.gta-map-tools .map-toolbar').remove();
+    sheet.lastChild.append($('.gta-filters'), $('.gta-mission-list'), info);
+    $('.map-shell > .gta-eyebrow')?.remove(); $('.gta-map-tools')?.remove();
+    shell.append(top, sheet);
+    const grab = sheet.firstChild;
+    grab.onpointerdown = e => { startY = e.clientY; swiped = false; grab.setPointerCapture(e.pointerId); };
+    grab.onpointerup = e => { const dy = e.clientY - startY; if (Math.abs(dy) > 20) { swiped = true; setSheet(dy < 0); } };
+    grab.onclick = () => { if (!swiped) setSheet(!sheetOpen); swiped = false; };
+  }
+  const baseRender = render;
+  render = () => { baseRender(); arrangeMap(); };
+
+  // touch and hold to drop a pin, so a stray tap doesn't open the form
+  const baseMap = refreshMap;
+  refreshMap = () => {
+    baseMap(); if (!mapInstance) return;
+    const drop = mapInstance._events?.click?.map(h => h.fn) || [];
+    mapInstance.off('click');
+    drop.forEach(fn => mapInstance.on('contextmenu', fn));
+    mapInstance.on('click', () => setSheet(false));
+    const s = $('#map-status'); if (s) s.textContent = 'Touch and hold the map to drop a mission pin.';
+  };
+  actions['map-refresh'] = refreshMap;
+  document.addEventListener('click', e => { if (e.target.closest('.leaflet-popup-content button')) setSheet(true); }, true);
+
+  // tapping a bubble no longer replies: swipe or hold, like Messages
+  document.addEventListener('click', e => { if (e.target.closest('#app .message')) e.stopPropagation(); }, true);
+
+  // always open the whole thread, starting from the first message
+  const baseOpen = openThread;
+  openThread = id => { buildLinks(); let r = String(id); while (up.has(r)) r = up.get(r); baseOpen(r); };
+
+  // stay in reply mode after sending inside a thread
+  const baseSend = actions.send;
+  actions.send = async () => {
+    const root = threadId && !editing && notes.find(n => String(n.id) === String(threadId));
+    if (!root || !$('#nt').value.trim()) return baseSend();
+    const target = replyTo || {id: root.id, from: root.from_id === me ? 'You' : dispName(people[root.from_id]), text: parseNote(root).body.replace(/\s+/g, ' ')};
+    replyTo = target;
+    await baseSend();
+    if (!replyTo && threadId) { replyTo = target; replyGhost = null; render(); $('#nt')?.focus(); }
+  };
+
+  // reply arrow that follows the swipe
+  const arrow = document.createElement('div');
+  arrow.id = 'ra';
+  arrow.innerHTML = `<svg class="ico" width="18" height="18" viewBox="0 0 24 24">${mmIco.reply}</svg>`;
+  document.body.append(arrow);
+  app.addEventListener('pointermove', () => {
+    const b = $('.message.swiping'), x = b ? parseFloat(b.style.getPropertyValue('--swipe-x')) || 0 : 0;
+    if (!x) { arrow.style.opacity = 0; return; }
+    const r = b.getBoundingClientRect(), armed = x >= 37.5;
+    Object.assign(arrow.style, {left: Math.max(4, r.left - 38) + 'px', top: r.top + r.height / 2 - 15 + 'px', opacity: Math.min(1, x / 37.5), scale: armed ? '1.1' : '.85'});
+    arrow.classList.toggle('armed', armed);
+    if (armed && !buzzed) navigator.vibrate?.(8);
+    buzzed = armed;
+  }, {passive: true});
+  ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, () => { arrow.style.opacity = 0; buzzed = false; }));
+})();
+</script>
+</body></html>

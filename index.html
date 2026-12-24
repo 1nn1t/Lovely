@@ -574,16 +574,20 @@ body.nonav #nav{display:none}
 .map-canvas .leaflet-popup-content-wrapper{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
 .map-canvas .leaflet-popup-tip{display:none!important}
 .map-canvas .leaflet-popup-content{margin:0!important;width:auto!important}
-.quest-pin-popup{width:min(270px,70vw);overflow:hidden;border-radius:10px;color:#f5f0e6;background:#111b24;border:1px solid #ffffff35;box-shadow:0 8px 26px #0008;font:12px/1.4 ui-sans-serif,system-ui,sans-serif}
-.quest-pin-banner{position:relative;min-height:112px;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(135deg,#26364a,#111b24);background-size:cover;background-position:center}
+.quest-pin-popup{width:min(300px,76vw);max-height:min(62vh,460px);overflow:auto;border-radius:10px;color:#f5f0e6;background:#111b24;border:1px solid #ffffff35;box-shadow:0 8px 26px #0008;font:12px/1.4 ui-sans-serif,system-ui,sans-serif}
+.quest-pin-banner{position:relative;min-height:104px;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(135deg,#26364a,#111b24);background-size:cover;background-position:center}
 .quest-pin-banner:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#07111a22 0%,#07111ad9 100%)}
 .quest-pin-banner>*{position:relative;z-index:1}
 .quest-pin-banner .quest-banner{position:absolute;top:0;left:0;right:0;height:4px;border-radius:0}
 .quest-pin-title{font:800 14px/1.2 ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase}
 .quest-pin-appreciation{display:flex;align-items:center;gap:6px;margin-top:8px;color:#ff83a9;font:700 11px/1.25 ui-sans-serif,system-ui,sans-serif}
 .quest-pin-appreciation span:first-child{white-space:nowrap;flex:none}
-.quest-pin-body{padding:10px 12px 12px}
-.quest-pin-body button{margin-top:9px;padding:6px 10px;font-size:10px}
+.quest-pin-body{padding:11px 12px 13px}
+.quest-pin-description{white-space:pre-wrap;font-size:12px;line-height:1.5}
+.quest-pin-items{display:grid;gap:6px;margin-top:10px;padding-top:9px;border-top:1px solid #ffffff24}
+.quest-pin-item{display:flex;align-items:flex-start;gap:7px;color:#f5f0e6}
+.quest-pin-item-mark{color:var(--gta-pink);font-weight:800;flex:none}
+.quest-pin-state{display:inline-flex;align-items:center;gap:5px;margin-top:10px;font:700 10px ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--gta-gold)}
 .quest-title{font:800 14px ui-monospace,monospace;letter-spacing:.03em;text-transform:uppercase}
 .quest-meta{font:10px ui-monospace,monospace;opacity:.55;margin-top:3px}
 .quest-body{padding:0 14px 14px;font-size:13px}
@@ -1341,7 +1345,11 @@ function refreshMap(){
       const pinBanner=owner.theme?.banner?.path ? urlCache[owner.theme.banner.path]||'' : '';
       const pinBannerStyle=pinBanner ? `background-image:linear-gradient(180deg,#07111a22,#07111ad9),url('${esc(pinBanner)}')` : '';
       const ownerBorder=/^#[0-9a-f]{6}$/i.test(owner.border_color||'')?owner.border_color:'#ff6b9a';
-      const popup=`<div class="quest-pin-popup"><div class="quest-pin-banner" style="${pinBannerStyle}"><div class="quest-banner" style="background:${esc(ownerBorder)}"></div><div class="quest-pin-title">${esc(q.title)}</div><div class="quest-pin-appreciation"><span>＋♥</span><span>${esc(ownerName)} will appreciate this</span></div></div><div class="quest-pin-body">${esc(q.description||'Mission objective')}<br><button onclick="document.querySelector('[data-mission-focus=&quot;${esc(q.id)}&quot;]')?.scrollIntoView({behavior:'smooth',block:'center'})">View mission</button></div></div>`;
+      const pinItems=Array.isArray(q.items)?q.items:[];
+      const pinDescription=q.description?`<div class="quest-pin-description">${esc(q.description)}</div>`:'';
+      const pinChecklist=pinItems.length?`<div class="quest-pin-items">${pinItems.map(item=>`<div class="quest-pin-item"><span class="quest-pin-item-mark">▢</span><span>${esc(item)}</span></div>`).join('')}</div>`:'';
+      const pinState=`<div class="quest-pin-state">${done?'✓ Cleared':'● Active'}</div>`;
+      const popup=`<div class="quest-pin-popup"><div class="quest-pin-banner" style="${pinBannerStyle}"><div class="quest-banner" style="background:${esc(ownerBorder)}"></div><div class="quest-pin-title">${esc(q.title)}</div><div class="quest-pin-appreciation"><span>＋♥</span><span>${esc(ownerName)} will appreciate this</span></div></div><div class="quest-pin-body">${pinDescription}${pinChecklist}${pinState}</div></div>`;
       L.marker([Number(q.latitude),Number(q.longitude)],{icon}).addTo(mapInstance).bindPopup(popup);
     });
     if(pts.length){const bounds=L.latLngBounds(pts);mapInstance.fitBounds(bounds,{padding:[35,35],maxZoom:13});if(bounds.getNorthEast().equals(bounds.getSouthWest()))mapInstance.setZoom(13);}

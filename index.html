@@ -6,6 +6,7 @@
 <title>Lovely!</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath fill=%27%23e0457b%27 d=%27M12 21s-9-5.8-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.2-9 12-9 12z%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <style>
 :root{--accent:#e0457b;--bg:#17131f;--ink:#f1eefb;--card:color-mix(in srgb,#17131f 85%,white);--glass-tint:rgba(0,0,0,.09);--glass-shade:.09;--glass-base:rgba(18,18,24,.16);--font:ui-rounded,system-ui,sans-serif;--ease:cubic-bezier(.2,.75,.25,1);--spring:cubic-bezier(.3,1.5,.5,1)}
 *{box-sizing:border-box}
@@ -525,6 +526,60 @@ body.nonav #nav{display:none}
 .map-shell{display:grid;gap:12px}.map-canvas{height:42vh;min-height:280px;border-radius:20px;overflow:hidden;border:1px solid #ffffff38;background:linear-gradient(145deg,#263c50,#172b3c);position:relative}
 .map-canvas .map-placeholder{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:radial-gradient(circle at 25% 25%,#ffffff18,transparent 42%),linear-gradient(135deg,#28445b,#142b40)}
 .map-toolbar{display:flex;gap:8px;flex-wrap:wrap}.quest-card{padding:0;overflow:hidden}.quest-banner{height:5px;background:var(--quest-accent,var(--accent))}.quest-head{display:flex;gap:12px;align-items:center;padding:14px 16px 4px}.quest-avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid var(--quest-border,var(--accent));flex:none}.quest-title{font-weight:850;letter-spacing:.035em;text-transform:uppercase;font-size:17px}.quest-body{padding:6px 16px 16px}.quest-check{display:flex;align-items:flex-start;gap:9px;margin:7px 0}.quest-check input{width:18px;flex:none;margin:2px 0}.quest-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.quest-meta{font-size:12px;opacity:.6;margin-top:5px}.map-user-row{display:flex;align-items:center;gap:10px}.map-user-row img{width:34px;height:34px;object-fit:cover;border-radius:50%;border:2px solid var(--bc,var(--accent))}.map-user-row .muted{margin-left:auto}.quest-form label{margin-top:10px}.quest-form textarea{min-height:76px}.mapkit-status{font-size:12px;opacity:.65}
+
+/* ===== GTA VI / Leonida mission map ===== */
+:root{--gta-pink:#ff6b9a;--gta-cyan:#66e5df;--gta-gold:#f4c66a;--gta-ink:#111820}
+.map-shell{max-width:980px;margin:0 auto;gap:14px}
+.map-shell .card{border-radius:15px}
+.gta-topline{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.gta-eyebrow{font:700 10px/1.2 ui-monospace,monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--gta-cyan)}
+.gta-title{font-size:clamp(22px,5vw,30px);font-weight:900;letter-spacing:.035em;text-transform:uppercase;line-height:1.05;margin:5px 0}
+.gta-title em{font-style:normal;color:var(--gta-pink)}
+.gta-sub{font:11px ui-monospace,monospace;letter-spacing:.08em;opacity:.65}
+.gta-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:15px}
+.gta-stat{padding:10px 12px;border:1px solid #ffffff20;border-radius:10px;background:#0710188c}
+.gta-stat b{display:block;font:800 21px/1.1 ui-monospace,monospace;color:var(--gta-gold)}
+.gta-stat span{display:block;margin-top:4px;font:9px ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;opacity:.65}
+.gta-progress{height:5px;background:#ffffff19;border-radius:9px;overflow:hidden;margin-top:12px}
+.gta-progress>i{display:block;height:100%;width:var(--progress,0%);background:linear-gradient(90deg,var(--gta-pink),var(--gta-cyan));box-shadow:0 0 14px #ff6b9a88;transition:width .35s}
+.map-canvas{height:clamp(330px,58vh,610px);min-height:330px;border-radius:14px!important;border:1px solid #ffffff2a;background:#101923;position:relative;isolation:isolate}
+.map-canvas:after{content:"LEONIDA • FIELD INTEL";position:absolute;z-index:450;left:12px;top:12px;padding:7px 9px;border:1px solid #ffffff2b;border-radius:5px;background:#0b1219d9;color:#c9d6d8;font:9px ui-monospace,monospace;letter-spacing:.15em;pointer-events:none}
+.map-canvas .leaflet-control-attribution{background:#101820c9!important;color:#aab6bb!important;font-size:9px!important}
+.map-canvas .leaflet-control-attribution a{color:var(--gta-cyan)!important}
+.map-canvas .leaflet-control-zoom a{background:#101820e8!important;color:#f2f1e9!important;border-color:#ffffff2c!important}
+.map-canvas .leaflet-popup-content-wrapper,.map-canvas .leaflet-popup-tip{background:#111b24;color:#f5f0e6;border:1px solid #ffffff2a;box-shadow:0 8px 28px #0009}
+.map-canvas .leaflet-popup-content{margin:12px 14px;font:12px/1.45 ui-monospace,monospace}
+.map-canvas .leaflet-popup-content b{display:block;color:var(--gta-pink);font-size:13px;margin-bottom:4px}
+.map-canvas .leaflet-popup-content button{margin-top:8px;padding:6px 11px;font-size:11px}
+.gta-marker{width:30px;height:30px;display:grid;place-items:center;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);border:2px solid #f6eee0;background:#fa638f;color:#101820;box-shadow:0 0 0 4px #fa638f33,0 4px 14px #0009;font:900 13px ui-monospace,monospace}
+.gta-marker span{transform:rotate(45deg)}
+.gta-marker.done{background:#66e5df;border-color:#d9ffff;box-shadow:0 0 0 4px #66e5df33,0 4px 14px #0009}
+.gta-marker.player{border-radius:50%;background:#66e5df;color:#071018;border-color:#e5ffff;box-shadow:0 0 0 5px #66e5df35,0 0 18px #66e5df99}
+.gta-marker.partner{border-radius:50%;background:#f4c66a;color:#111;border-color:#fff1c6;box-shadow:0 0 0 5px #f4c66a35,0 0 18px #f4c66a99}
+.gta-map-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.gta-map-tools .map-toolbar{margin:0}
+.gta-map-tools button,.gta-filters button{font:700 10px ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase}
+.gta-filters{display:flex;gap:6px;flex-wrap:wrap}
+.gta-filters button{padding:7px 10px;background:#101820;border:1px solid #ffffff28;color:#dbe1dc;box-shadow:none}
+.gta-filters button.active{background:#ff6b9a;color:#101820;border-color:#ff9bb8}
+.gta-mission-list{display:grid;gap:10px}
+.quest-card{border:1px solid #ffffff24!important;border-radius:12px!important;background:linear-gradient(135deg,#18232d,#101820)!important}
+.quest-banner{height:3px;background:linear-gradient(90deg,var(--gta-pink),var(--gta-cyan))!important}
+.quest-head{padding:13px 14px 5px}
+.quest-title{font:800 14px ui-monospace,monospace;letter-spacing:.03em;text-transform:uppercase}
+.quest-meta{font:10px ui-monospace,monospace;opacity:.55;margin-top:3px}
+.quest-body{padding:0 14px 14px;font-size:13px}
+.quest-check{font-size:12px}
+.quest-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.quest-actions button{font:700 10px ui-monospace,monospace;letter-spacing:.05em;text-transform:uppercase;padding:7px 11px}
+.quest-actions .ghost{background:#ffffff12;border:1px solid #ffffff2a;box-shadow:none}
+.quest-status{display:inline-flex;align-items:center;gap:5px;font:700 9px ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--gta-gold)}
+.quest-status.done{color:var(--gta-cyan)}
+.gta-empty{padding:24px;text-align:center;border:1px dashed #ffffff30;border-radius:12px;color:#c0c9c7;font:11px ui-monospace,monospace}
+.gta-form-title{font:800 15px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--gta-cyan)}
+.mapkit-status{font:10px ui-monospace,monospace;opacity:.65}
+@media(max-width:520px){.gta-stats{gap:6px}.gta-stat{padding:9px 7px}.gta-stat b{font-size:18px}.gta-stat span{font-size:8px}.gta-map-tools{align-items:flex-start}.gta-map-tools .map-toolbar{width:100%}.gta-map-tools .map-toolbar button{flex:1}.map-canvas{height:52vh;min-height:340px}}
+
 </style></head>
 <body class="nonav"><div id="bg"></div><div id="toast"></div><nav id="nav"></nav><main id="app"></main>
 <div id="maintenance-screen" role="status" aria-live="polite">
@@ -534,6 +589,7 @@ body.nonav #nav{display:none}
     <p>I'm working as fast as i can to deliver the best experience. Thank you for your patienceðŸ’™.</p>
   </section>
 </div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0/dist/umd/supabase.js"></script>
 <script>
 const MAINTENANCE_MODE = false;
@@ -560,8 +616,10 @@ const isEmoji = g => /\p{Extended_Pictographic}/u.test(g);
 const emojiKey = s => { const g = seg(s)[0] || ''; return isEmoji(g) ? g.replace(/\uFE0F/g, '') : ''; };
 const notifOn = () => 'Notification' in window && Notification.permission === 'granted' && ls.get('notif') !== 'off';
 const tabLabel = {notes: 'Messages', map: 'Map'};
-const APPLE_MAPKIT_TOKEN = 'PASTE_MAPKIT_JS_TOKEN_HERE'; // Generate a restricted MapKit JS token in Apple Developer; never publish a private signing key.
-let mapkitLoading = null, mapInstance = null, mapAnnotations = [];
+let mapInstance = null, missionFilter = 'all';
+const completedMissions = (() => { try { return new Set(JSON.parse(ls.get('gta-missions-done') || '[]')); } catch { return new Set(); } })();
+const missionDone = id => completedMissions.has(String(id));
+function saveMissionProgress(){ ls.set('gta-missions-done', JSON.stringify([...completedMissions])); }
 let myLocation = null, locationWatch = null, locationLastSent = 0;   // the tab key stays 'notes'; only the label changes
 const dispName = p => !p ? 'Your partner' : p.id === me ? p.name : ((people[me]?.theme || {}).nickThem || p.name);
 const icons = {
@@ -1211,37 +1269,70 @@ function syncReply(){   // after every render: restore the bar where the spring 
 function setReply(r){ if (replyTo) replyGhost = replyTo; replyTo = r; if (r) replyGhost = null; render(); if (r) $('#nt')?.focus(); }
 function questCard(q){
   const owner = people[q.owner_id] || {}, av = owner.avatar_url && urlCache[owner.avatar_url];
-  const items = Array.isArray(q.items) ? q.items : [];
-  const accent = /^#[0-9a-f]{6}$/i.test(q.accent || '') ? q.accent : '#e0457b';
-  return `<article class="card gl quest-card" style="--quest-accent:${accent};--quest-border:${esc(owner.border_color || accent)}"><div class="quest-banner"></div>
-    <div class="quest-head">${av ? `<img class="quest-avatar" src="${esc(av)}" alt="">` : '<div class="quest-avatar" style="display:grid;place-items:center">ðŸ‘¤</div>'}<div style="min-width:0"><div class="quest-title">${esc(q.title)}</div><div class="quest-meta">${esc(owner.name || 'A user')} Â· ${new Date(q.created_at).toLocaleString()}</div></div></div>
-    <div class="quest-body"><p style="color:var(--quest-accent);font-weight:650;margin:8px 0">+ â™¥ ${esc(owner.name || 'Your partner')} will appreciate this</p><p style="white-space:pre-wrap;margin:8px 0">${esc(q.description || '')}</p>${items.length ? `<div>${items.map((it,i)=>`<label class="quest-check"><input type="checkbox" disabled><span>${esc(it)}</span></label>`).join('')}</div>`:''}
-      <div class="quest-actions"><button data-route="${esc(q.id)}">Set as destination</button><button class="ghost" data-open-pin="${esc(q.id)}">Open in Apple Maps</button></div></div></article>`;
+  const items = Array.isArray(q.items) ? q.items : [], done = missionDone(q.id);
+  const accent = /^#[0-9a-f]{6}$/i.test(q.accent || '') ? q.accent : '#ff6b9a';
+  const mine = String(q.owner_id) === String(me);
+  return `<article class="card gl quest-card" style="--quest-accent:${accent};--quest-border:${esc(owner.border_color || accent)}">
+    <div class="quest-banner"></div>
+    <div class="quest-head">${av ? `<img class="quest-avatar" src="${esc(av)}" alt="">` : '<div class="quest-avatar" style="display:grid;place-items:center">🎯</div>'}
+      <div style="min-width:0;flex:1"><div class="quest-title">${esc(q.title)}</div><div class="quest-meta">${esc(owner.name || 'Unknown operative')} · ${new Date(q.created_at).toLocaleString()}</div></div>
+      <span class="quest-status ${done?'done':''}">${done?'✓ Cleared':'● Active'}</span>
+    </div>
+    <div class="quest-body">
+      ${q.description ? `<p style="white-space:pre-wrap;margin:8px 0">${esc(q.description)}</p>` : ''}
+      ${items.length ? `<div style="margin-top:8px">${items.map(it=>`<div class="quest-check">▢ ${esc(it)}</div>`).join('')}</div>`:''}
+      <div class="quest-actions">
+        <button data-mission-complete="${esc(q.id)}">${done?'Replay mission':'Mark complete'}</button>
+        <button class="ghost" data-route="${esc(q.id)}">Set destination</button>
+        ${mine ? `<button class="ghost" data-mission-delete="${esc(q.id)}">Delete</button>` : ''}
+      </div>
+    </div>
+  </article>`;
 }
-async function loadMapKit(){
-  if (window.mapkit?.Map) return true;
-  if (!APPLE_MAPKIT_TOKEN || APPLE_MAPKIT_TOKEN.includes('PASTE_')) return false;
-  if (!mapkitLoading) mapkitLoading = new Promise((resolve,reject)=>{
-    const script=document.createElement('script'); script.src='https://cdn.apple-mapkit.com/mk/6.x.x/mapkit.js'; script.onload=()=>{try{mapkit.init({authorizationCallback:done=>done(APPLE_MAPKIT_TOKEN)});resolve(true)}catch(e){reject(e)}}; script.onerror=reject; document.head.appendChild(script);
-  });
-  return mapkitLoading;
+function openAppleMaps(lat,lng){
+  if(!Number.isFinite(Number(lat))||!Number.isFinite(Number(lng)))return toast('This mission has no valid coordinates.');
+  window.open(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(lat+','+lng)}`,'_blank','noopener');
 }
-function openAppleMaps(lat,lng){ if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng))) return toast('This pin has no valid coordinates.'); const mode=$('#map-mode')?.value || 'd'; window.open(`https://maps.apple.com/?daddr=${encodeURIComponent(lat+','+lng)}&dirflg=${mode}`,'_blank','noopener'); }
-async function refreshMap(){
-  const status=$('#map-status'), canvas=$('#map-canvas'); if(!canvas)return;
-  const ready=await loadMapKit();
-  if(!ready){ if(status)status.textContent='Add your restricted Apple MapKit JS token to APPLE_MAPKIT_TOKEN in the app code to render the live Apple map. Apple Maps directions links still work.'; return; }
+function refreshMap(){
+  const status=$('#map-status'), canvas=$('#map-canvas'); if(!canvas || !window.L)return;
   try{
     const mine=people[me]||{}, other=partner()||{};
-    const center=mine.location_lat!=null ? new mapkit.Coordinate(Number(mine.location_lat),Number(mine.location_lng)) : (other.location_lat!=null ? new mapkit.Coordinate(Number(other.location_lat),Number(other.location_lng)) : new mapkit.Coordinate(37.3349,-122.009));
-    if(!mapInstance){canvas.innerHTML='';mapInstance=new mapkit.Map(canvas,{center,showsCompass:mapkit.FeatureVisibility.Visible,showsScale:mapkit.FeatureVisibility.Visible});}
-    mapInstance.removeAnnotations(mapAnnotations);mapAnnotations=[];
-    const add=(lat,lng,title,subtitle,color,isQuest=false)=>{if(lat==null||lng==null)return;const a=new mapkit.MarkerAnnotation(new mapkit.Coordinate(Number(lat),Number(lng)),{title,subtitle,glyphText:'â€¢',color});if(isQuest)a.addEventListener('select',()=>openAppleMaps(lat,lng));mapAnnotations.push(a)};
-    const mep=people[me]||{}, pp=partner()||{}; add(mep.location_lat,mep.location_lng,mep.name||'You','Your shared location',mep.theme?.accent||'#e0457b');add(pp.location_lat,pp.location_lng,pp.name||'Partner','Partner shared location',pp.theme?.accent||'#4b9cff');
-    quests.forEach(q=>add(q.latitude,q.longitude,q.title,q.description,q.accent||'#e0457b',true));
-    mapInstance.addAnnotations(mapAnnotations); if(mapAnnotations.length>1) mapInstance.showItems(mapAnnotations,{animate:true,padding:new mapkit.Padding(36,24,36,24)}); if(status)status.textContent='Apple Maps Â· Shared locations update when either person shares their location.';
-  }catch(e){if(status)status.textContent='MapKit could not initialize: '+e.message;}
+    const valid=q=>q.latitude!=null&&q.longitude!=null&&Number.isFinite(Number(q.latitude))&&Number.isFinite(Number(q.longitude));
+    const visible=quests.filter(q=>missionFilter==='all'||(missionFilter==='active'&&!missionDone(q.id))||(missionFilter==='completed'&&missionDone(q.id)));
+    const pts=[];
+    if(mine.location_lat!=null&&mine.location_lng!=null)pts.push([Number(mine.location_lat),Number(mine.location_lng)]);
+    if(other.location_lat!=null&&other.location_lng!=null)pts.push([Number(other.location_lat),Number(other.location_lng)]);
+    visible.filter(valid).forEach(q=>pts.push([Number(q.latitude),Number(q.longitude)]));
+    if(mapInstance){mapInstance.remove();mapInstance=null;}
+    mapInstance=L.map(canvas,{zoomControl:true,scrollWheelZoom:true,preferCanvas:true});
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{
+      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+      subdomains:'abcd',maxZoom:20
+    }).addTo(mapInstance);
+    const marker=(lat,lng,title,subtitle,kind,extra='')=>{
+      if(!Number.isFinite(lat)||!Number.isFinite(lng))return;
+      const icon=L.divIcon({className:'',html:`<div class="gta-marker ${kind}"><span>${kind==='player'?'P':kind==='partner'?'✦':extra||'!'}</span></div>`,iconSize:[30,30],iconAnchor:[15,28],popupAnchor:[0,-27]});
+      L.marker([lat,lng],{icon}).addTo(mapInstance).bindPopup(`<b>${esc(title)}</b>${esc(subtitle||'')}`);
+    };
+    if(mine.location_lat!=null&&mine.location_lng!=null)marker(Number(mine.location_lat),Number(mine.location_lng),mine.name||'You','Your shared location','player');
+    if(other.location_lat!=null&&other.location_lng!=null)marker(Number(other.location_lat),Number(other.location_lng),other.name||'Partner','Partner shared location','partner');
+    visible.filter(valid).forEach(q=>{
+      const done=missionDone(q.id), icon=L.divIcon({className:'',html:`<div class="gta-marker ${done?'done':''}"><span>${done?'✓':'!'}</span></div>`,iconSize:[30,30],iconAnchor:[15,28],popupAnchor:[0,-27]});
+      const popup=`<b>${esc(q.title)}</b>${esc(q.description||'Mission objective')}<br><button onclick="document.querySelector('[data-mission-focus=&quot;${esc(q.id)}&quot;]')?.scrollIntoView({behavior:'smooth',block:'center'})">View mission</button>`;
+      L.marker([Number(q.latitude),Number(q.longitude)],{icon}).addTo(mapInstance).bindPopup(popup);
+    });
+    if(pts.length){const bounds=L.latLngBounds(pts);mapInstance.fitBounds(bounds,{padding:[35,35],maxZoom:13});if(bounds.getNorthEast().equals(bounds.getSouthWest()))mapInstance.setZoom(13);}
+    else mapInstance.setView([25.7617,-80.1918],10);
+    mapInstance.on('click',e=>{
+      const form=$('#quest-form'); if(!form)return;
+      $('#q-lat').value=e.latlng.lat.toFixed(6);$('#q-lng').value=e.latlng.lng.toFixed(6);
+      form.hidden=false;form.scrollIntoView({behavior:'smooth',block:'nearest'});
+      toast('Mission coordinates locked in.');
+    });
+    if(status)status.textContent='LEONIDA NETWORK // Tap the map to set a new mission location. Completion is saved on this device.';
+  }catch(e){if(status)status.textContent='Map system error: '+e.message;}
 }
+
 async function shareMyLocation(){
   if(locationWatch !== null){
     navigator.geolocation.clearWatch(locationWatch); locationWatch=null;
@@ -1257,7 +1348,7 @@ async function shareMyLocation(){
     const lat=pos.coords.latitude,lng=pos.coords.longitude,updated=new Date().toISOString();
     const {error}=await sb.from('profiles').update({location_lat:lat,location_lng:lng,location_updated_at:updated}).eq('id',me);
     if(error){toast('Could not update shared location: '+error.message);navigator.geolocation.clearWatch(locationWatch);locationWatch=null;render();return;}
-    people[me]={...people[me],location_lat:lat,location_lng:lng,location_updated_at:updated};myLocation=window.mapkit ? new mapkit.Coordinate(lat,lng) : {latitude:lat,longitude:lng};
+    people[me]={...people[me],location_lat:lat,location_lng:lng,location_updated_at:updated};myLocation={latitude:lat,longitude:lng};
     if(tab==='map'){render();}
   },e=>{navigator.geolocation.clearWatch(locationWatch);locationWatch=null;toast(e.code===1?'Location permission was denied.':'Could not get your location: '+e.message);render();},{enableHighAccuracy:true,timeout:15000,maximumAge:15000});
   render();
@@ -1297,26 +1388,46 @@ const views = {
     ${photos.length ? `<div class="grid">${photos.map(x => `<div data-ph="${x.id}"><img loading="lazy" src="${urlCache[x.path] || ''}" alt=""></div>`).join('')}</div>`
       : (photoErr ? '' : '<p class="muted">No photos yet. Add the first one.</p>')}</div>`,
   map(){
-    const who = partner(), my = people[me] || {}, other = who || {};
-    const locText = p => p.location_updated_at ? new Date(p.location_updated_at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}) : 'Not sharing';
-    const avatar = p => p.avatar_url && urlCache[p.avatar_url] ? `<img src="${esc(urlCache[p.avatar_url])}" style="--bc:${esc(p.border_color || 'var(--accent)')}" alt="">` : `<span class="quest-avatar" style="display:grid;place-items:center">ðŸ‘¤</span>`;
-    return `<div class="map-shell"><div class="card gl"><div class="row" style="align-items:center;justify-content:space-between"><div><b>Map</b><div class="muted">Your shared locations and saved pins</div></div><button id="map-share">${locationWatch === null ? 'Share my location' : 'Stop sharing'}</button></div>
-      <div class="map-user-row" style="margin-top:14px">${avatar(my)}<b>${esc(my.name || 'You')}</b><span class="muted">${locText(my)}</span></div>
-      <div class="map-user-row" style="margin-top:9px">${avatar(other)}<b>${esc(other.name || 'Partner')}</b><span class="muted">${locText(other)}</span></div>
-      <p class="mapkit-status" id="map-status">Location sharing is opt-in. MapKit JS requires an Apple Developer MapKit JS token.</p></div>
-      <div class="map-canvas" id="map-canvas"><div class="map-placeholder"><div><div style="font-size:34px">âŒ–</div><b>Lovely Map</b><p class="muted">Enable location sharing and configure MapKit JS to see both users here.</p></div></div></div>
-      <div class="map-toolbar"><button id="quest-new">ï¼‹ Drop a pin / create quest</button><button class="ghost" id="map-refresh">Refresh map</button></div>
-      <h3 style="margin:8px 2px 0">Shared pins</h3>
-      ${quests.length ? quests.map(q => questCard(q)).join('') : '<div class="card gl muted">No pins yet. Create one to leave a destination, instructions, or a shopping list.</div>'}
-      <div class="card gl quest-form" id="quest-form" hidden><h3 style="margin-top:0">Create a pin</h3>
-        <label>Title<input id="q-title" maxlength="70" placeholder="Flowers for a Lady"></label>
-        <label>Description<textarea id="q-desc" maxlength="500" placeholder="Leave instructions or a note..."></textarea></label>
-        <label>Items / checklist <span class="muted">(one item per line, optional)</span><textarea id="q-items" maxlength="1200" placeholder="Bouquet
-A handwritten card"></textarea></label>
-        <label>Location latitude<input id="q-lat" type="number" step="any" placeholder="Use current location or enter coordinates"></label>
-        <label>Location longitude<input id="q-lng" type="number" step="any" placeholder="Longitude"></label>
-        <div class="row"><button class="ghost" id="quest-use-location">Use my current location</button><label style="flex:0 0 72px;margin:0">Accent<input id="q-accent" type="color" value="${esc(my.theme?.accent || '#e0457b')}" aria-label="Quest accent"></label></div>
-        <div class="quest-actions"><button id="quest-save">Create pin</button><button class="ghost" id="quest-cancel">Cancel</button></div><p class="muted" id="quest-error"></p></div>
+    const who=partner(), my=people[me]||{}, other=who||{};
+    const locText=p=>p.location_updated_at?new Date(p.location_updated_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'OFFLINE / NOT SHARING';
+    const avatar=p=>p.avatar_url&&urlCache[p.avatar_url]?`<img src="${esc(urlCache[p.avatar_url])}" style="--bc:${esc(p.border_color||'var(--accent)')}" alt="">`:`<span class="quest-avatar" style="display:grid;place-items:center">🎯</span>`;
+    const completed=quests.filter(q=>missionDone(q.id)).length, total=quests.length, pct=total?Math.round(completed/total*100):0;
+    const shown=quests.filter(q=>missionFilter==='all'||(missionFilter==='active'&&!missionDone(q.id))||(missionFilter==='completed'&&missionDone(q.id)));
+    return `<div class="map-shell">
+      <div class="card gl">
+        <div class="gta-topline"><div><div class="gta-eyebrow">Vice City • Leonida State</div><div class="gta-title">Mission <em>Control</em></div><div class="gta-sub">FIELD OPERATIONS // GPS NETWORK ONLINE</div></div><button id="map-share">${locationWatch===null?'Share GPS':'Stop GPS'}</button></div>
+        <div class="gta-stats">
+          <div class="gta-stat"><b>${total}</b><span>Total missions</span></div>
+          <div class="gta-stat"><b>${completed}</b><span>Completed</span></div>
+          <div class="gta-stat"><b>${total-completed}</b><span>Outstanding</span></div>
+        </div>
+        <div class="gta-progress" style="--progress:${pct}%"><i></i></div>
+        <div class="gta-sub" style="margin-top:6px">${pct}% CAMPAIGN PROGRESS</div>
+        <div class="map-user-row" style="margin-top:14px">${avatar(my)}<b>${esc(my.name||'You')}</b><span class="muted">${locText(my)}</span></div>
+        <div class="map-user-row" style="margin-top:8px">${avatar(other)}<b>${esc(other.name||'Partner')}</b><span class="muted">${locText(other)}</span></div>
+        <p class="mapkit-status" id="map-status">Loading Leonida map…</p>
+      </div>
+      <div class="map-canvas" id="map-canvas" aria-label="Interactive GTA-inspired mission map"></div>
+      <div class="gta-map-tools">
+        <div class="map-toolbar"><button id="quest-new">＋ New mission</button><button class="ghost" id="map-refresh">Recenter / refresh</button></div>
+        <div class="gta-filters">
+          <button data-mission-filter="all" class="${missionFilter==='all'?'active':''}">All</button>
+          <button data-mission-filter="active" class="${missionFilter==='active'?'active':''}">Active</button>
+          <button data-mission-filter="completed" class="${missionFilter==='completed'?'active':''}">Cleared</button>
+        </div>
+      </div>
+      <div class="gta-eyebrow">Mission dossier // ${shown.length} records</div>
+      <div class="gta-mission-list">${shown.length?shown.map(q=>questCard(q).replace('<article ','<article data-mission-focus="'+esc(q.id)+'" ')).join(''):'<div class="gta-empty">NO MISSIONS IN THIS CATEGORY.<br>DROP A PIN TO START A NEW OPERATION.</div>'}</div>
+      <div class="card gl quest-form" id="quest-form" hidden>
+        <div class="gta-form-title">New operation / drop a pin</div>
+        <label>Mission name<input id="q-title" maxlength="70" placeholder="e.g. The Port Job"></label>
+        <label>Objective / briefing<textarea id="q-desc" maxlength="500" placeholder="Mission briefing…"></textarea></label>
+        <label>Checklist <span class="muted">(one objective per line)</span><textarea id="q-items" maxlength="1200" placeholder="Secure the vehicle&#10;Reach the drop point"></textarea></label>
+        <label>Latitude<input id="q-lat" type="number" step="any" placeholder="Tap map or use GPS"></label>
+        <label>Longitude<input id="q-lng" type="number" step="any" placeholder="Tap map or use GPS"></label>
+        <div class="row"><button class="ghost" id="quest-use-location">Use my GPS</button><label style="flex:0 0 72px;margin:0">Color<input id="q-accent" type="color" value="${esc(my.theme?.accent||'#ff6b9a')}" aria-label="Mission color"></label></div>
+        <div class="quest-actions"><button id="quest-save">Deploy mission</button><button class="ghost" id="quest-cancel">Abort</button></div><p class="muted" id="quest-error"></p>
+      </div>
     </div>`;
   },
   settings(m, th){
@@ -1336,7 +1447,7 @@ A handwritten card"></textarea></label>
 };
 function render(){
     const entering = threadEnter;
-  if(tab==='map' && mapInstance){ mapInstance.destroy(); mapInstance=null; mapAnnotations=[]; }
+  if(tab==='map' && mapInstance){ mapInstance.remove(); mapInstance=null; }
   const nl0 = $('#note-list'), prevTop = nl0 ? nl0.scrollTop : 0, atBottom = !nl0 || nl0.scrollHeight - nl0.scrollTop - nl0.clientHeight < 80;
   const act = document.activeElement?.id, keep = {};
   ['nt', 'ne', 'nx', 'cn-them', 'cn-me'].forEach(id => { const el = $('#' + id); if (el) keep[id] = el.value; });
@@ -1412,7 +1523,7 @@ const actions = {
   'quest-use-location'(){ if(!navigator.geolocation)return toast('Location services unavailable.');navigator.geolocation.getCurrentPosition(p=>{$('#q-lat').value=p.coords.latitude;$('#q-lng').value=p.coords.longitude;},e=>toast(e.message),{enableHighAccuracy:true,timeout:12000}); },
   async 'quest-save'(){
     const title=$('#q-title').value.trim(),description=$('#q-desc').value.trim(),latitude=Number($('#q-lat').value),longitude=Number($('#q-lng').value),items=$('#q-items').value.split('\n').map(x=>x.trim()).filter(Boolean),accent=$('#q-accent').value;
-    const err=$('#quest-error'); if(!title){err.textContent='Add a title first.';return;} if(!!$('#q-lat').value.trim()||!$('#q-lng').value.trim()||!Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180){err.textContent='Choose a valid pin location.';return;}
+    const err=$('#quest-error'); if(!title){err.textContent='Add a title first.';return;} if(!$('#q-lat').value.trim()||!$('#q-lng').value.trim()||!Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180){err.textContent='Choose a valid pin location.';return;}
     const {data,error}=await sb.from('quests').insert({owner_id:me,title,description,items,latitude,longitude,accent}).select().single();
     if(error){err.textContent='Could not create pin: '+error.message+' (run map_quests.sql first)';return;} quests.unshift(data);render();toast('Pin shared.');
   },
@@ -1640,7 +1751,7 @@ function toggleGhost(tag){
   requestAnimationFrame(tick);
 }
 app.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.edited-tag')) { e.preventDefault(); toggleGhost(e.target); } });
-app.addEventListener('click', e => {
+app.addEventListener('click', async e => {
   if (lpSuppress) { lpSuppress = false; return; }   // the release after a long-press is not a tap
   if (e.target.closest('#thread') && !e.target.closest('.message,.thread-context')) return closeThread();
   const message = e.target.closest('.message');
@@ -1648,6 +1759,23 @@ app.addEventListener('click', e => {
     const note = notes.find(n => String(n.id) === message.dataset.id);
     if (note) startReply(note);
     return;
+  }
+  const filter=e.target.closest('[data-mission-filter]');
+  if(filter){missionFilter=filter.dataset.missionFilter;render();return;}
+  const complete=e.target.closest('[data-mission-complete]');
+  if(complete){
+    const id=String(complete.dataset.missionComplete);
+    if(missionDone(id))completedMissions.delete(id);else completedMissions.add(id);
+    saveMissionProgress();render();toast(missionDone(id)?'Mission cleared.':'Mission reset.');return;
+  }
+  const del=e.target.closest('[data-mission-delete]');
+  if(del){
+    const q=quests.find(x=>String(x.id)===String(del.dataset.missionDelete));
+    if(!q||String(q.owner_id)!==String(me))return toast('Only the mission creator can delete this record.');
+    if(!confirm('Delete this mission permanently?'))return;
+    const {error}=await sb.from('quests').delete().eq('id',q.id);
+    if(error)return toast('Could not delete mission: '+error.message);
+    quests=quests.filter(x=>String(x.id)!==String(q.id));completedMissions.delete(String(q.id));saveMissionProgress();render();toast('Mission removed.');return;
   }
   const route=e.target.closest('[data-route]'); if(route){const q=quests.find(x=>String(x.id)===route.dataset.route);if(q)openAppleMaps(q.latitude,q.longitude);return;}
   const pin=e.target.closest('[data-open-pin]');if(pin){const q=quests.find(x=>String(x.id)===pin.dataset.openPin);if(q)openAppleMaps(q.latitude,q.longitude);return;}

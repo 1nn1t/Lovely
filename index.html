@@ -1329,7 +1329,7 @@ function refreshMap(){
       form.hidden=false;form.scrollIntoView({behavior:'smooth',block:'nearest'});
       toast('Mission coordinates locked in.');
     });
-    if(status)status.textContent='LEONIDA NETWORK // Tap the map to set a new mission location. Completion is saved on this device.';
+    if(status)status.textContent='Tap the map to set a new mission location.';
   }catch(e){if(status)status.textContent='Map system error: '+e.message;}
 }
 
@@ -1395,17 +1395,17 @@ const views = {
     const shown=quests.filter(q=>missionFilter==='all'||(missionFilter==='active'&&!missionDone(q.id))||(missionFilter==='completed'&&missionDone(q.id)));
     return `<div class="map-shell">
       <div class="card gl">
-        <div class="gta-topline"><div><div class="gta-eyebrow">Vice City • Leonida State</div><div class="gta-title">Mission <em>Control</em></div><div class="gta-sub">FIELD OPERATIONS // GPS NETWORK ONLINE</div></div><button id="map-share">${locationWatch===null?'Share GPS':'Stop GPS'}</button></div>
+        <div class="gta-topline"><div><div class="gta-eyebrow">New York City • New York State</div><div class="gta-title">Mission <em>Control</em></div><div class="gta-sub">FIELD OPERATIONS</div></div><button id="map-share">${locationWatch===null?'Share GPS':'Stop GPS'}</button></div>
         <div class="gta-stats">
           <div class="gta-stat"><b>${total}</b><span>Total missions</span></div>
           <div class="gta-stat"><b>${completed}</b><span>Completed</span></div>
           <div class="gta-stat"><b>${total-completed}</b><span>Outstanding</span></div>
         </div>
         <div class="gta-progress" style="--progress:${pct}%"><i></i></div>
-        <div class="gta-sub" style="margin-top:6px">${pct}% CAMPAIGN PROGRESS</div>
+        <div class="gta-sub" style="margin-top:6px">${pct}%PROGRESS</div>
         <div class="map-user-row" style="margin-top:14px">${avatar(my)}<b>${esc(my.name||'You')}</b><span class="muted">${locText(my)}</span></div>
         <div class="map-user-row" style="margin-top:8px">${avatar(other)}<b>${esc(other.name||'Partner')}</b><span class="muted">${locText(other)}</span></div>
-        <p class="mapkit-status" id="map-status">Loading Leonida map…</p>
+        <p class="mapkit-status" id="map-status">Loading Map…</p>
       </div>
       <div class="map-canvas" id="map-canvas" aria-label="Interactive GTA-inspired mission map"></div>
       <div class="gta-map-tools">

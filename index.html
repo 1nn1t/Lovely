@@ -1315,8 +1315,11 @@ function questCard(q){
   </article>`;
 }
 function openAppleMaps(lat,lng){
-  if(!Number.isFinite(Number(lat))||!Number.isFinite(Number(lng)))return toast('This mission has no valid coordinates.');
-  window.open(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(lat+','+lng)}`,'_blank','noopener');
+  lat=Number(lat); lng=Number(lng);
+  if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return toast('This mission has no valid coordinates.');
+  const url=`https://maps.apple.com/?daddr=${encodeURIComponent(lat+','+lng)}&dirflg=d`;
+  const win=window.open(url,'_blank');
+  if(win)win.opener=null;else window.location.assign(url);
 }
 function refreshMap(){
   const status=$('#map-status'), canvas=$('#map-canvas'); if(!canvas || !window.L)return;
@@ -2328,4 +2331,207 @@ input:focus,textarea:focus,select:focus{
   }
 }
 </style>
+
+<style id="lovely-map-unified-sheet">
+/* A single, native-feeling bottom sheet for placing and creating missions. */
+#mission-sheet-backdrop{
+  position:fixed;inset:0;z-index:1998;
+  background:rgba(3,7,12,.38);
+  -webkit-backdrop-filter:blur(3px);
+  backdrop-filter:blur(3px);
+  opacity:0;pointer-events:none;
+  transition:opacity .24s ease;
+}
+body.mission-sheet-open #mission-sheet-backdrop{opacity:1;pointer-events:auto}
+body.mapfull .map-shell .quest-form,
+body .map-shell .quest-form#quest-form{
+  position:fixed!important;z-index:1999!important;
+  left:50%!important;right:auto!important;bottom:0!important;top:auto!important;
+  translate:-50% 0;
+  width:min(100%,620px)!important;max-width:620px!important;
+  max-height:min(82dvh,760px)!important;
+  overflow-y:auto!important;overscroll-behavior:contain;
+  padding:22px 20px calc(20px + env(safe-area-inset-bottom))!important;
+  margin:0!important;
+  border:1px solid rgba(255,255,255,.25)!important;
+  border-bottom:0!important;border-radius:26px 26px 0 0!important;
+  background:
+    linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.025) 42%,rgba(0,0,0,.16)),
+    rgba(17,23,32,.86)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(185%) brightness(1.08)!important;
+  backdrop-filter:blur(28px) saturate(185%) brightness(1.08)!important;
+  box-shadow:0 -18px 54px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.34)!important;
+  transform:translateY(0);
+  animation:missionSheetIn .34s cubic-bezier(.2,.8,.2,1) both;
+}
+#quest-form[hidden]{display:none!important}
+#quest-form:before{
+  content:"";display:block;width:38px;height:5px;border-radius:8px;
+  background:rgba(255,255,255,.36);margin:-10px auto 17px;
+}
+#quest-form .gta-form-title{font-size:14px;letter-spacing:.11em;margin-bottom:8px}
+#quest-form label{display:block;font-size:12px;font-weight:650;margin-top:12px}
+#quest-form input:not([type=color]),#quest-form textarea{
+  width:100%;box-sizing:border-box;margin-top:6px;border-radius:13px;
+}
+#quest-form textarea{min-height:76px;resize:vertical}
+#quest-form .row{align-items:end;gap:12px;margin-top:12px}
+#quest-form .quest-actions{position:sticky;bottom:-1px;padding-top:12px;margin:16px -2px 0;
+  background:linear-gradient(180deg,transparent,rgba(17,23,32,.92) 24%)}
+#quest-form .quest-actions button{flex:1;min-height:44px;border-radius:14px}
+#quest-form .coord-options{border-radius:14px;background:rgba(255,255,255,.055)}
+#quest-form .muted{font-size:11px;line-height:1.45}
+@keyframes missionSheetIn{from{opacity:.65;transform:translateY(28px)}to{opacity:1;transform:translateY(0)}}
+@media(min-width:768px){
+  body.mapfull .map-shell .quest-form,
+  body .map-shell .quest-form#quest-form{
+    bottom:18px!important;left:calc(50% + 100px)!important;
+    border-bottom:1px solid rgba(255,255,255,.25)!important;
+    border-radius:26px!important;
+    padding-bottom:20px!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #mission-sheet-backdrop,#quest-form{transition:none!important;animation:none!important}
+}
+</style>
+<script id="lovely-map-unified-interactions">
+(() => {
+  if (window.__lovelyUnifiedMapInstalled) return;
+  window.__lovelyUnifiedMapInstalled = true;
+
+  let draftPinMarker = null;
+
+  function ensureBackdrop(){
+    let backdrop=document.getElementById('mission-sheet-backdrop');
+    if(!backdrop){
+      backdrop=document.createElement('div');
+      backdrop.id='mission-sheet-backdrop';
+      backdrop.setAttribute('aria-hidden','true');
+      backdrop.addEventListener('click',closeMissionComposer);
+      document.body.appendChild(backdrop);
+    }
+    return backdrop;
+  }
+
+  function openMissionComposer(lat,lng){
+    const form=document.getElementById('quest-form');
+    if(!form)return;
+    if(Number.isFinite(Number(lat))&&Number.isFinite(Number(lng))){
+      const latField=document.getElementById('q-lat');
+      const lngField=document.getElementById('q-lng');
+      if(latField)latField.value=Number(lat).toFixed(6);
+      if(lngField)lngField.value=Number(lng).toFixed(6);
+      const address=document.getElementById('q-address');
+      if(address)address.value='';
+      const coords=form.querySelector('.coord-options');
+      if(coords)coords.open=true;
+      if(mapInstance&&window.L){
+        if(draftPinMarker)mapInstance.removeLayer(draftPinMarker);
+        draftPinMarker=L.circleMarker([Number(lat),Number(lng)],{
+          radius:9,color:'#fff',weight:2,fillColor:'#66e5df',fillOpacity:.95,
+          bubblingMouseEvents:false
+        }).addTo(mapInstance);
+      }
+    }else{
+      const latField=document.getElementById('q-lat');
+      const lngField=document.getElementById('q-lng');
+      if(latField)latField.value='';
+      if(lngField)lngField.value='';
+      const address=document.getElementById('q-address');
+      if(address)address.value='';
+      const coords=form.querySelector('.coord-options');
+      if(coords)coords.open=false;
+      if(draftPinMarker&&mapInstance){mapInstance.removeLayer(draftPinMarker);draftPinMarker=null;}
+    }
+    ensureBackdrop();
+    form.hidden=false;
+    document.body.classList.add('mission-sheet-open');
+    form.setAttribute('aria-modal','true');
+    form.setAttribute('role','dialog');
+    requestAnimationFrame(()=>form.scrollTop=0);
+  }
+
+  function closeMissionComposer(){
+    const form=document.getElementById('quest-form');
+    if(form)form.hidden=true;
+    document.body.classList.remove('mission-sheet-open');
+    if(form){form.removeAttribute('aria-modal');form.removeAttribute('role')}
+  }
+
+  // Replace the previous long-press-only map behavior. Every normal map tap
+  // now sets the draft pin and presents the same bottom-sheet composer.
+  const previousRefresh=refreshMap;
+  refreshMap=function(){
+    previousRefresh();
+    if(!mapInstance)return;
+    mapInstance.off('click');
+    mapInstance.on('click',e=>{
+      if(!e || !e.latlng)return;
+      openMissionComposer(e.latlng.lat,e.latlng.lng);
+      toast('Pin placed. Add the mission details below.');
+    });
+  };
+
+  // Mission markers are direct destinations: tapping one opens Apple Maps.
+  // Keep their visual appearance and avoid opening a Leaflet popup first.
+  // The wrapper above rebuilds markers; attach a map-level delegated click
+  // handler to Leaflet's marker DOM so it works after each map refresh.
+  function handleMissionMarkerTap(e){
+    const markerEl=e.target.closest?.('.leaflet-marker-icon');
+    if(!markerEl||!mapInstance||!window.L)return;
+    const marker=Object.values(mapInstance._layers||{}).find(layer=>
+      layer instanceof L.Marker && layer.getElement && layer.getElement()===markerEl
+    );
+    if(!marker||!(markerEl.innerHTML||'').includes('gta-marker mission'))return;
+    const point=marker.getLatLng();
+    e.preventDefault();e.stopPropagation();
+    openAppleMaps(point.lat,point.lng);
+  }
+  document.addEventListener('click',e=>{
+    if(e.target.closest?.('#map-canvas .leaflet-marker-icon'))handleMissionMarkerTap(e);
+  },true);
+
+  // Keep the map's own refresh button wired to the new tap behavior.
+  actions['map-refresh']=refreshMap;
+  actions['quest-new']=()=>openMissionComposer();
+  actions['quest-cancel']=closeMissionComposer;
+
+  // Any route action, including a mission card in the drawer, uses Apple Maps.
+  openAppleMaps=function(lat,lng){
+    lat=Number(lat);lng=Number(lng);
+    if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)
+      return toast('This mission has no valid coordinates.');
+    const url=`https://maps.apple.com/?daddr=${encodeURIComponent(lat+','+lng)}&dirflg=d`;
+    const w=window.open(url,'_blank');
+    if(w)w.opener=null;else window.location.assign(url);
+  };
+
+  // After each map recreation, attach the direct mission-marker route behavior.
+  actions['map-refresh']=refreshMap;
+
+  // Closing via Escape matches the native sheet interaction.
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&document.body.classList.contains('mission-sheet-open'))
+      closeMissionComposer();
+  });
+
+  // Successful mission deployment re-renders the app; make sure the sheet
+  // state is reset before the new map is drawn.
+  const originalQuestSave=actions['quest-save'];
+  actions['quest-save']=async function(){
+    const result=await originalQuestSave();
+    if(!document.getElementById('quest-error')?.textContent)
+      closeMissionComposer();
+    return result;
+  };
+
+  // Reposition map after the sheet opens/closes so Leaflet remains in sync.
+  const observer=new MutationObserver(()=>{
+    if(tab==='map'&&mapInstance)requestAnimationFrame(()=>mapInstance.invalidateSize({pan:false}));
+  });
+  observer.observe(document.body,{attributes:true,attributeFilter:['class']});
+})();
+</script>
+
 </body></html>

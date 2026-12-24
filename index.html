@@ -1349,7 +1349,7 @@ function refreshMap(){
         markerHtml=`<div class="gta-marker ${kind}"><span>${extra||'!'}</span></div>`;
       }
       const icon=L.divIcon({className:(kind==='player'||kind==='partner')?'gta-player-icon':'',html:markerHtml,iconSize,iconAnchor,popupAnchor});
-      L.marker([lat,lng],{icon}).addTo(mapInstance).bindPopup(`<b>${esc(title)}</b>${esc(subtitle||'')}`);
+      L.marker([lat,lng],{icon,zIndexOffset:(kind==='player'||kind==='partner')?10000:-10000}).addTo(mapInstance).bindPopup(`<b>${esc(title)}</b>${esc(subtitle||'')}`);
     };
     if(mine.location_lat!=null&&mine.location_lng!=null)marker(Number(mine.location_lat),Number(mine.location_lng),mine.name||'You','Your shared location','player');
     if(other.location_lat!=null&&other.location_lng!=null)marker(Number(other.location_lat),Number(other.location_lng),other.name||'Partner','Partner shared location','partner');
@@ -2090,4 +2090,242 @@ body.mapfull .map-shell .quest-form{position:fixed;z-index:6;left:10px;right:10p
   ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, () => { arrow.style.opacity = 0; buzzed = false; }));
 })();
 </script>
+<style id="lovely-ios-liquid-glass">
+/* Lovely — iOS-inspired Liquid Glass system.
+   Nordify's SVG backdrop refraction is Chromium-only; Safari/iOS receives
+   the layered optical treatment and native backdrop blur instead. */
+:root{
+  --lg-blur:18px;
+  --lg-saturation:185%;
+  --lg-surface:rgba(24,22,32,.38);
+  --lg-edge:rgba(255,255,255,.24);
+  --lg-edge-soft:rgba(255,255,255,.11);
+  --lg-highlight:rgba(255,255,255,.34);
+  --lg-shadow:0 14px 38px rgba(0,0,0,.24),0 3px 10px rgba(0,0,0,.12);
+  --lg-inset:inset 0 1px 0 rgba(255,255,255,.36),inset 0 -1px 0 rgba(255,255,255,.07);
+}
+
+/* Main app surfaces: clear rather than milky, with a thin optical rim. */
+#app .card.gl,
+#account-drawer,
+.reply-preview,
+.message-composer,
+.messages-title,
+.quest-pin-popup,
+.maptop,
+.mcount,
+.coord-options,
+.mm-panel,
+.pv-stage,
+.pv-head,
+.pv-seg,
+.map-toolbar,
+.gta-filters,
+.map-user-row,
+.thread-list,
+#toast,
+.maintenance-card{
+  background:
+    linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.018) 42%,rgba(0,0,0,.12)),
+    radial-gradient(120% 90% at 4% 0%,rgba(255,255,255,.105),transparent 55%),
+    color-mix(in srgb,var(--lg-surface) 88%,var(--accent) 12%);
+  -webkit-backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-saturation)) brightness(1.08);
+  backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-saturation)) brightness(1.08);
+  border:1px solid var(--lg-edge);
+  box-shadow:var(--lg-shadow),var(--lg-inset);
+}
+
+/* Keep the existing contact-pill expansion geometry and online status color. */
+.messages-title.online,
+.contact-wrap #contact.online{
+  -webkit-backdrop-filter:blur(16px) saturate(175%);
+  backdrop-filter:blur(16px) saturate(175%);
+}
+
+/* Messages: clear glass for incoming bubbles; outgoing bubbles retain the
+   sender's accent, with a more convincing curved highlight. */
+.message:not(.me){
+  background:
+    linear-gradient(150deg,rgba(255,255,255,.13),rgba(255,255,255,.025) 48%,rgba(0,0,0,.13)),
+    color-mix(in srgb,var(--card) 62%,transparent)!important;
+  border:1px solid rgba(255,255,255,.19);
+  box-shadow:0 7px 20px rgba(0,0,0,.13),inset 0 1px 0 rgba(255,255,255,.29),inset 0 -1px 0 rgba(255,255,255,.06);
+  -webkit-backdrop-filter:blur(13px) saturate(175%) brightness(1.07);
+  backdrop-filter:blur(13px) saturate(175%) brightness(1.07);
+}
+.message.me{
+  background:
+    linear-gradient(155deg,rgba(255,255,255,.23),transparent 48%,rgba(0,0,0,.13)),
+    linear-gradient(145deg,color-mix(in srgb,var(--accent) 88%,white),var(--accent))!important;
+  border:1px solid rgba(255,255,255,.24);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(0,0,0,.12),0 7px 18px color-mix(in srgb,var(--accent) 23%,transparent);
+}
+
+/* Mission cards regain a contained glass panel without losing the creator's
+   colored top stripe or profile-border accent. */
+.gta-mission-list .quest-card{
+  position:relative;
+  padding:0 12px 2px!important;
+  margin:0 0 10px!important;
+  overflow:hidden!important;
+  border:1px solid rgba(255,255,255,.19)!important;
+  border-radius:18px!important;
+  background:
+    linear-gradient(150deg,rgba(255,255,255,.105),rgba(255,255,255,.018) 44%,rgba(0,0,0,.15)),
+    color-mix(in srgb,var(--lg-surface) 90%,var(--quest-border,var(--accent)) 10%)!important;
+  -webkit-backdrop-filter:blur(15px) saturate(175%) brightness(1.05)!important;
+  backdrop-filter:blur(15px) saturate(175%) brightness(1.05)!important;
+  box-shadow:0 10px 26px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.24),inset 0 -1px 0 rgba(255,255,255,.05)!important;
+}
+.gta-mission-list .quest-card+.quest-card{
+  border-top:1px solid rgba(255,255,255,.19)!important;
+  margin-top:0!important;
+  padding-top:0!important;
+}
+.gta-mission-list .quest-banner{
+  height:4px!important;
+  margin:0 -12px;
+  width:calc(100% + 24px);
+  background:var(--quest-border,var(--gta-pink))!important;
+  box-shadow:0 1px 12px color-mix(in srgb,var(--quest-border,var(--gta-pink)) 42%,transparent);
+}
+.gta-mission-list .quest-head{padding:12px 2px 6px}
+.gta-mission-list .quest-body{padding:4px 2px 14px}
+
+/* Map overlays and Leaflet controls become floating glass, not opaque blocks. */
+.quest-pin-popup{
+  border-radius:16px!important;
+  border-color:rgba(255,255,255,.28)!important;
+  background:
+    linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.02) 46%,rgba(0,0,0,.2)),
+    rgba(19,25,34,.72)!important;
+  box-shadow:0 16px 40px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.27)!important;
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip,
+.leaflet-control-zoom,
+.leaflet-bar,
+.leaflet-control-attribution{
+  color:var(--ink)!important;
+  background:rgba(25,24,33,.62)!important;
+  border:1px solid rgba(255,255,255,.22)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(175%);
+  backdrop-filter:blur(16px) saturate(175%);
+  box-shadow:0 8px 22px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.2)!important;
+}
+.leaflet-bar a,
+.leaflet-bar a:hover{
+  color:var(--ink)!important;
+  background:transparent!important;
+  border-bottom-color:rgba(255,255,255,.14)!important;
+}
+.leaflet-control-attribution a{color:color-mix(in srgb,var(--accent) 70%,white)!important}
+
+/* Navigation: keep the established moving lens and sheet morph, but make the
+   glass clearer, with tighter edge highlights and a soft lower caustic. */
+@media(max-width:767px){
+  #nav{
+    background:
+      linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.025) 45%,rgba(0,0,0,.13)),
+      color-mix(in srgb,rgba(27,25,35,.38) 90%,var(--accent) 10%)!important;
+    border-color:rgba(255,255,255,.28)!important;
+    box-shadow:0 18px 44px rgba(0,0,0,.28),0 4px 12px rgba(0,0,0,.15),
+      inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.09),
+      inset 0 -12px 22px rgba(0,0,0,.12)!important;
+  }
+  #nav .glass-indicator{
+    background:
+      radial-gradient(90% 120% at 20% 0%,rgba(255,255,255,.23),transparent 65%),
+      linear-gradient(180deg,rgba(255,255,255,.25),rgba(255,255,255,.055) 52%,rgba(0,0,0,.14)),
+      color-mix(in srgb,rgba(255,255,255,.08) 75%,var(--accent) 25%)!important;
+    border:1px solid rgba(255,255,255,.34)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.43),inset 0 -1px 0 rgba(255,255,255,.08),
+      0 3px 12px rgba(0,0,0,.12)!important;
+  }
+  #nav .glass-indicator::after{
+    background:
+      radial-gradient(34px 20px at 15% 12%,rgba(255,255,255,.38),transparent 80%),
+      radial-gradient(42px 22px at 88% 92%,rgba(255,255,255,.17),transparent 80%),
+      linear-gradient(110deg,rgba(255,255,255,.08),transparent 34% 70%,rgba(255,255,255,.08))!important;
+  }
+  #nav-row{
+    background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.015))!important;
+    border-color:rgba(255,255,255,.13)!important;
+  }
+}
+
+/* Desktop sidebar and expanded profile sheet. */
+@media(min-width:768px){
+  #nav{
+    background:
+      linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.018) 46%,rgba(0,0,0,.13)),
+      color-mix(in srgb,var(--lg-surface) 90%,var(--accent) 10%)!important;
+    border-right:1px solid rgba(255,255,255,.24)!important;
+    box-shadow:inset -1px 0 0 rgba(255,255,255,.1),8px 0 28px rgba(0,0,0,.12)!important;
+  }
+}
+#account-drawer{
+  border-color:rgba(255,255,255,.26)!important;
+  box-shadow:0 18px 48px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(255,255,255,.06)!important;
+}
+.pv-head,.pv-seg{border-color:rgba(255,255,255,.16)}
+.pv-seg button.on{
+  background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.07))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.25)!important;
+}
+
+/* Fields feel inset into the glass instead of looking like flat web forms. */
+input:not([type=checkbox]):not([type=radio]):not([type=range]),
+textarea,select{
+  background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(0,0,0,.08)),
+    color-mix(in srgb,var(--card) 68%,transparent)!important;
+  border-color:rgba(255,255,255,.19)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.11),inset 0 -1px 0 rgba(0,0,0,.1)!important;
+}
+input:focus,textarea:focus,select:focus{
+  outline:1px solid color-mix(in srgb,var(--accent) 58%,white)!important;
+  outline-offset:1px;
+  border-color:color-mix(in srgb,var(--accent) 48%,white)!important;
+}
+
+/* Toasts, reply preview, lightbox, and thread view. */
+#toast{border-color:rgba(255,255,255,.3)!important}
+.reply-preview{border-color:rgba(255,255,255,.25)!important}
+#thread{
+  background:rgba(0,0,0,.25)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(145%);
+  backdrop-filter:blur(24px) saturate(145%);
+}
+.thread-list{
+  width:min(590px,100%);
+  border:1px solid rgba(255,255,255,.14);
+  border-bottom:0;
+  border-radius:28px 28px 0 0;
+  background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.015)),rgba(20,19,28,.32);
+  -webkit-backdrop-filter:blur(14px) saturate(150%);
+  backdrop-filter:blur(14px) saturate(150%);
+}
+#lb{
+  background:rgba(5,5,10,.48)!important;
+  -webkit-backdrop-filter:blur(26px) saturate(155%)!important;
+  backdrop-filter:blur(26px) saturate(155%)!important;
+}
+#lb img{
+  border:1px solid rgba(255,255,255,.22);
+  box-shadow:0 22px 70px rgba(0,0,0,.42),0 1px 0 rgba(255,255,255,.2);
+}
+
+/* Keep glass readable and avoid expensive effects when transparency is reduced. */
+@media(prefers-reduced-transparency:reduce){
+  #app .card.gl,#account-drawer,.reply-preview,.message-composer,.messages-title,
+  .quest-pin-popup,.maptop,.mcount,.coord-options,.mm-panel,.pv-stage,.pv-head,
+  .pv-seg,.map-toolbar,.gta-filters,.map-user-row,#toast,.thread-list,
+  .gta-mission-list .quest-card,.leaflet-popup-content-wrapper,.leaflet-popup-tip,
+  .leaflet-control-zoom,.leaflet-bar,.leaflet-control-attribution{
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+    background:var(--card)!important;
+  }
+}
+</style>
 </body></html>

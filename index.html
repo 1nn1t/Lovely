@@ -1886,50 +1886,85 @@ body.mapfull::after{display:none}
 body.mapfull #map-canvas{position:fixed;inset:0;z-index:0;height:auto;min-height:0;border:0;border-radius:0!important}
 body.mapfull #map-canvas::after{display:none}
 body.mapfull #map-canvas .leaflet-top{top:calc(env(safe-area-inset-top) + 62px)}
-body.mapfull #map-canvas .leaflet-bottom{bottom:calc(var(--mb) + 82px)}
+body.mapfull #map-canvas .leaflet-bottom{bottom:calc(var(--mb) + 48px)}
 .maptop{position:fixed;z-index:4;top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;display:flex;justify-content:center;gap:8px}
 .maptop button{font-size:13px;font-weight:700}
 .maptop button.ghost{background:color-mix(in srgb,#101820 78%,transparent)}
-.mapsheet{position:fixed;z-index:4;left:10px;right:10px;bottom:var(--mb);max-width:520px;margin:0 auto;height:72px;display:flex;flex-direction:column;overflow:hidden;border-radius:26px;border:1px solid #ffffff30;background:color-mix(in srgb,#101820 80%,transparent);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);box-shadow:0 12px 34px #0006;transition:height .45s var(--ease)}
-.mapsheet.open{height:min(68dvh,calc(100dvh - var(--mb) - env(safe-area-inset-top) - 70px))}
-.mapsheet>.grab{flex:none;height:72px;border-radius:0;background:none;box-shadow:none;color:var(--ink);font-weight:700;touch-action:none}
-.mapsheet>.grab::before{content:""!important;position:absolute;inset:8px auto auto 50%;translate:-50% 0;width:44px;height:5px;padding:0;border-radius:3px;background:#ffffff66;-webkit-mask:none;mask:none}
-.mapsheet-body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 12px 16px;display:grid;gap:12px;align-content:start}
+.mcount{position:fixed;z-index:4;left:50%;translate:-50% 0;bottom:var(--mb);white-space:nowrap;font-size:14px;font-weight:700;background:color-mix(in srgb,#101820 85%,transparent);border:1px solid #ffffff30}
+.nm-list{max-height:32dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:grid;gap:8px;align-content:start}
+#account-drawer .nm-list .card{margin:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+#account-drawer .gta-filters{justify-content:center}
+.nm-more{display:grid;gap:8px;padding-top:10px}
 body.mapfull .map-shell .quest-form{position:fixed;z-index:6;left:10px;right:10px;bottom:var(--mb);max-width:520px;margin:0 auto;max-height:68dvh;overflow-y:auto;background:#101820f2}
 @media(min-width:768px){
   body.mapfull{--mb:16px}
-  body.mapfull #map-canvas,.maptop,.mapsheet,body.mapfull .map-shell .quest-form{left:206px}
-  body.mapfull.min #map-canvas,body.min .maptop,body.min .mapsheet,body.mapfull.min .map-shell .quest-form{left:88px}
+  body.mapfull #map-canvas,.maptop,body.mapfull .map-shell .quest-form{left:206px}
+  .mcount{display:none}
+  body.mapfull #account-drawer{display:flex;position:absolute;left:100%;top:auto;bottom:16px;translate:12px 0;width:340px;padding:12px;border-radius:24px;background:#101820ee;opacity:1;filter:none;pointer-events:auto}
+  body.mapfull.min #map-canvas,body.min .maptop,body.mapfull.min .map-shell .quest-form{left:88px}
 }
 /* iOS-style replies */
 #thread{background:rgba(0,0,0,.3);-webkit-backdrop-filter:blur(22px) saturate(140%);backdrop-filter:blur(22px) saturate(140%)}
 #ra{position:fixed;z-index:9;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;pointer-events:none;opacity:0;background:#ffffff24;color:#fff}
 #ra.armed{background:var(--accent)}
-@media(prefers-reduced-motion:reduce){.mapsheet{transition:none}}
 </style>
 <script>
 (() => {
-  let sheetOpen = false, startY = null, swiped = false, buzzed = false;
-  const setSheet = v => { sheetOpen = v; $('.mapsheet')?.classList.toggle('open', v); };
+  let buzzed = false;
+  const activeText = () => { const n = quests.filter(q => !missionDone(q.id)).length; return `${n} active mission${n === 1 ? '' : 's'}`; };
+
+  // on the Map tab the menu bar's drawer holds the missions
+  const baseFill = fillDrawer;
+  fillDrawer = keepName => {
+    const dr = $('#account-drawer'), wasMap = dr.dataset.mode === 'map';
+    if (tab !== 'map') { dr.dataset.mode = ''; return baseFill(keepName && !wasMap); }
+    const top = $('.nm-list', dr)?.scrollTop || 0;
+    const shown = quests.filter(q => missionFilter === 'all' || (missionFilter === 'completed') === missionDone(q.id));
+    const done = quests.filter(q => missionDone(q.id)).length;
+    const who = [people[me], partner()].filter(Boolean).map(p => `<div class="map-user-row"><b>${esc(p.name)}</b><span class="muted">${p.location_updated_at ? esc(new Date(p.location_updated_at).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})) : 'Not sharing'}</span></div>`).join('');
+    dr.dataset.mode = 'map';
+    dr.innerHTML = `<div class="gta-filters">${[['all', 'All'], ['active', 'Active'], ['completed', 'Cleared']].map(([k, t]) => `<button type="button" data-mission-filter="${k}" class="${missionFilter === k ? 'active' : ''}">${t}</button>`).join('')}</div>
+      <div class="nm-list">${shown.map(questCard).join('') || '<div class="gta-empty">No missions here yet.</div>'}</div>
+      <div class="dr-more${drawerStage === 2 ? ' open' : ''}"><div><div class="nm-more"><b>${done} of ${quests.length} missions cleared</b>${who}</div></div></div>`;
+    const list = $('.nm-list', dr); list.scrollTop = top;
+    list.addEventListener('pointerdown', e => e.stopPropagation());   // scroll the list without dragging the drawer
+    dr.querySelector('.dr-more').inert = drawerStage !== 2;
+    if (isDesk()) dr.inert = false;
+  };
+  function openMissions(){ if (expandedMenu || isDesk()) return; fillDrawer(); mnLayout(); mnPaint(); openMenu(); }
+
+  nav.addEventListener('click', async e => {
+    if (tab !== 'map' || !e.target.closest('#account-drawer')) return;
+    const b = e.target.closest('button'); if (!b) return;
+    const d = b.dataset;
+    if (d.missionFilter) missionFilter = d.missionFilter;
+    else if (d.missionComplete) { completedMissions.has(d.missionComplete) ? completedMissions.delete(d.missionComplete) : completedMissions.add(d.missionComplete); saveMissionProgress(); }
+    else if (d.route) { const q = quests.find(x => String(x.id) === d.route); if (q) openAppleMaps(q.latitude, q.longitude); return; }
+    else if (d.missionDelete) {
+      if (!confirm('Delete this mission permanently?')) return;
+      const {error} = await sb.from('quests').delete().eq('id', d.missionDelete).eq('owner_id', me);
+      if (error) return toast('Could not delete mission: ' + error.message);
+      quests = quests.filter(x => String(x.id) !== d.missionDelete);
+    } else return;
+    render();
+  });
 
   function arrangeMap(){
-    document.body.classList.toggle('mapfull', tab === 'map');
-    const shell = tab === 'map' && $('.map-shell'); if (!shell) return;
-    const top = document.createElement('div'), sheet = document.createElement('div');
-    top.className = 'maptop'; sheet.className = 'mapsheet' + (sheetOpen ? ' open' : '');
-    const active = quests.filter(q => !missionDone(q.id)).length;
-    sheet.innerHTML = `<button type="button" class="grab">${active} active mission${active === 1 ? '' : 's'}</button><div class="mapsheet-body"></div>`;
-    const info = $('#map-status').closest('.card');
-    $('#quest-new').textContent = '+ Mission'; $('#map-refresh').textContent = 'Recenter';
-    top.append($('#quest-new'), $('#map-refresh'), $('#map-share'));
-    $('.gta-map-tools .map-toolbar').remove();
-    sheet.lastChild.append($('.gta-filters'), $('.gta-mission-list'), info);
-    $('.map-shell > .gta-eyebrow')?.remove(); $('.gta-map-tools')?.remove();
-    shell.append(top, sheet);
-    const grab = sheet.firstChild;
-    grab.onpointerdown = e => { startY = e.clientY; swiped = false; grab.setPointerCapture(e.pointerId); };
-    grab.onpointerup = e => { const dy = e.clientY - startY; if (Math.abs(dy) > 20) { swiped = true; setSheet(dy < 0); } };
-    grab.onclick = () => { if (!swiped) setSheet(!sheetOpen); swiped = false; };
+    const onMap = tab === 'map', dr = $('#account-drawer');
+    document.body.classList.toggle('mapfull', onMap);
+    if (onMap || dr.dataset.mode === 'map') { fillDrawer(); if (!onMap && isDesk()) dr.inert = true; }
+    const shell = onMap && $('.map-shell'); if (!shell) return;
+    const top = document.createElement('div'), count = document.createElement('button');
+    top.className = 'maptop';
+    count.type = 'button'; count.className = 'mcount'; count.textContent = activeText(); count.onclick = openMissions;
+    const add = $('#quest-new'), recenter = $('#map-refresh');
+    add.textContent = '+ Mission'; recenter.textContent = 'Recenter';
+    top.append(add, recenter, $('#map-share'));
+    const status = $('#map-status'); status.hidden = true;
+    shell.append(top, count, status);
+    $('.map-shell > .card:not(.quest-form)').remove();
+    ['.map-shell > .gta-map-tools', '.map-shell > .gta-eyebrow', '.map-shell > .gta-mission-list'].forEach(x => $(x)?.remove());
+    syncComposer();
   }
   const baseRender = render;
   render = () => { baseRender(); arrangeMap(); };
@@ -1941,11 +1976,11 @@ body.mapfull .map-shell .quest-form{position:fixed;z-index:6;left:10px;right:10p
     const drop = mapInstance._events?.click?.map(h => h.fn) || [];
     mapInstance.off('click');
     drop.forEach(fn => mapInstance.on('contextmenu', fn));
-    mapInstance.on('click', () => setSheet(false));
-    const s = $('#map-status'); if (s) s.textContent = 'Touch and hold the map to drop a mission pin.';
+    mapInstance.on('click', () => closeMenu());
+    
   };
   actions['map-refresh'] = refreshMap;
-  document.addEventListener('click', e => { if (e.target.closest('.leaflet-popup-content button')) setSheet(true); }, true);
+  document.addEventListener('click', e => { if (e.target.closest('.leaflet-popup-content button')) openMissions(); }, true);
 
   // tapping a bubble no longer replies: swipe or hold, like Messages
   document.addEventListener('click', e => { if (e.target.closest('#app .message')) e.stopPropagation(); }, true);

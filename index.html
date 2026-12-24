@@ -555,11 +555,9 @@ body.nonav #nav{display:none}
 .gta-marker span{transform:rotate(45deg)}
 .gta-marker.done{background:#66e5df;border-color:#d9ffff;box-shadow:0 0 0 4px #66e5df33,0 4px 14px #0009}
 .gta-player-icon{background:transparent!important;border:0!important}
-.gta-marker.player{position:relative;box-sizing:border-box;width:46px;height:46px;padding:0;border-radius:50%;transform:none;background:var(--profile-border,#ff6b9a);border:3px solid var(--profile-border,#ff6b9a);box-shadow:0 0 0 4px color-mix(in srgb,var(--profile-border,#ff6b9a) 30%,transparent),0 3px 14px #0009;overflow:hidden}
-.gta-marker.player img{position:absolute;inset:0;display:block;box-sizing:border-box;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:50%;object-fit:cover;object-position:center}
-.gta-marker.player .player-fallback{position:absolute;inset:0;display:grid;place-items:center;width:100%;height:100%;box-sizing:border-box;border-radius:50%;background:#17232d;color:#f5f0e6;font:700 17px ui-sans-serif,system-ui,sans-serif}
-
-.gta-marker.partner{border-radius:50%;background:#f4c66a;color:#111;border-color:#fff1c6;box-shadow:0 0 0 5px #f4c66a35,0 0 18px #f4c66a99}
+.gta-marker.profile{position:relative;box-sizing:border-box;width:46px;height:46px;padding:0;border-radius:50%;transform:none;background:var(--profile-border,#ff6b9a);border:3px solid var(--profile-border,#ff6b9a);box-shadow:0 0 0 4px color-mix(in srgb,var(--profile-border,#ff6b9a) 30%,transparent),0 3px 14px #0009;overflow:hidden}
+.gta-marker.profile img{position:absolute;inset:0;display:block;box-sizing:border-box;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:50%;object-fit:cover;object-position:center}
+.gta-marker.profile .player-fallback{position:absolute;inset:0;display:grid;place-items:center;width:100%;height:100%;box-sizing:border-box;border-radius:50%;background:#17232d;color:#f5f0e6;font:700 17px ui-sans-serif,system-ui,sans-serif}
 .gta-map-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .gta-map-tools .map-toolbar{margin:0}
 .gta-map-tools button,.gta-filters button{font:700 10px ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase}
@@ -1340,25 +1338,29 @@ function refreshMap(){
       if(!Number.isFinite(lat)||!Number.isFinite(lng))return;
       let markerHtml;
       let iconSize=[30,30], iconAnchor=[15,28], popupAnchor=[0,-27];
-      if(kind==='player'){
-        const avatarUrl=mine.avatar_url&&urlCache[mine.avatar_url]?urlCache[mine.avatar_url]:'';
-        const border=/^#[0-9a-f]{6}$/i.test(mine.border_color||'')?mine.border_color:'#ff6b9a';
-        markerHtml=`<div class="gta-marker player" style="--profile-border:${esc(border)}">${avatarUrl?`<img src="${esc(avatarUrl)}" alt="">`:`<span class="player-fallback">${esc((mine.name||'Y').trim().charAt(0).toUpperCase())}</span>`}</div>`;
+      if(kind==='player'||kind==='partner'){
+        const person=kind==='player'?mine:other;
+        const avatarUrl=person.avatar_url&&urlCache[person.avatar_url]?urlCache[person.avatar_url]:'';
+        const border=/^#[0-9a-f]{6}$/i.test(person.border_color||'')?person.border_color:'#ff6b9a';
+        const initial=(person.name||title||'Y').trim().charAt(0).toUpperCase();
+        markerHtml=`<div class="gta-marker profile" style="--profile-border:${esc(border)}">${avatarUrl?`<img src="${esc(avatarUrl)}" alt="">`:`<span class="player-fallback">${esc(initial)}</span>`}</div>`;
         iconSize=[46,46]; iconAnchor=[23,23]; popupAnchor=[0,-25];
       }else{
-        markerHtml=`<div class="gta-marker ${kind}"><span>${kind==='partner'?'✦':extra||'!'}</span></div>`;
+        markerHtml=`<div class="gta-marker ${kind}"><span>${extra||'!'}</span></div>`;
       }
-      const icon=L.divIcon({className:kind==='player'?'gta-player-icon':'',html:markerHtml,iconSize,iconAnchor,popupAnchor});
+      const icon=L.divIcon({className:(kind==='player'||kind==='partner')?'gta-player-icon':'',html:markerHtml,iconSize,iconAnchor,popupAnchor});
       L.marker([lat,lng],{icon}).addTo(mapInstance).bindPopup(`<b>${esc(title)}</b>${esc(subtitle||'')}`);
     };
     if(mine.location_lat!=null&&mine.location_lng!=null)marker(Number(mine.location_lat),Number(mine.location_lng),mine.name||'You','Your shared location','player');
     if(other.location_lat!=null&&other.location_lng!=null)marker(Number(other.location_lat),Number(other.location_lng),other.name||'Partner','Partner shared location','partner');
     visible.filter(valid).forEach(q=>{
-      const done=missionDone(q.id), icon=L.divIcon({className:'',html:`<div class="gta-marker ${done?'done':''}"><span>${done?'✓':'!'}</span></div>`,iconSize:[30,30],iconAnchor:[15,28],popupAnchor:[0,-27]});
+      const done=missionDone(q.id);
       const owner=people[q.owner_id]||{}, ownerName=owner.name||'Someone';
+      const ownerBorder=/^#[0-9a-f]{6}$/i.test(owner.border_color||'')?owner.border_color:'#ff6b9a';
+      const ownerInitial=(ownerName.trim().charAt(0)||'?').toUpperCase();
+      const icon=L.divIcon({className:'',html:`<div class="gta-marker mission" style="background:${esc(ownerBorder)};border-color:${esc(ownerBorder)};box-shadow:0 0 0 4px ${esc(ownerBorder)}44,0 4px 14px #0009"><span>${esc(ownerInitial)}</span></div>`,iconSize:[30,30],iconAnchor:[15,28],popupAnchor:[0,-27]});
       const pinBanner=owner.theme?.banner?.path ? urlCache[owner.theme.banner.path]||'' : '';
       const pinBannerStyle=pinBanner ? `background-image:linear-gradient(180deg,#07111a22,#07111ad9),url('${esc(pinBanner)}')` : '';
-      const ownerBorder=/^#[0-9a-f]{6}$/i.test(owner.border_color||'')?owner.border_color:'#ff6b9a';
       const pinItems=Array.isArray(q.items)?q.items:[];
       const pinDescription=q.description?`<div class="quest-pin-description">${esc(q.description)}</div>`:'';
       const pinChecklist=pinItems.length?`<div class="quest-pin-items">${pinItems.map(item=>`<div class="quest-pin-item"><span class="quest-pin-item-mark">▢</span><span>${esc(item)}</span></div>`).join('')}</div>`:'';

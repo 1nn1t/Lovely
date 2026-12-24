@@ -1305,9 +1305,10 @@ function refreshMap(){
     visible.filter(valid).forEach(q=>pts.push([Number(q.latitude),Number(q.longitude)]));
     if(mapInstance){mapInstance.remove();mapInstance=null;}
     mapInstance=L.map(canvas,{zoomControl:true,scrollWheelZoom:true,preferCanvas:true});
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{
-      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-      subdomains:'abcd',maxZoom:20
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  maxZoom: 19
+}).addTo(mapInstance);
     }).addTo(mapInstance);
     const marker=(lat,lng,title,subtitle,kind,extra='')=>{
       if(!Number.isFinite(lat)||!Number.isFinite(lng))return;

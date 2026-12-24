@@ -563,18 +563,25 @@ body.nonav #nav{display:none}
 .gta-filters button{padding:7px 10px;background:#101820;border:1px solid #ffffff28;color:#dbe1dc;box-shadow:none}
 .gta-filters button.active{background:#ff6b9a;color:#101820;border-color:#ff9bb8}
 .gta-mission-list{display:grid;gap:10px}
-.quest-card{border:1px solid #ffffff30!important;border-radius:12px!important;background:rgba(220,235,242,.10)!important;backdrop-filter:blur(22px) saturate(135%);-webkit-backdrop-filter:blur(22px) saturate(135%);box-shadow:0 10px 34px #06111c26!important}
-.quest-banner{height:3px;background:linear-gradient(90deg,var(--gta-pink),var(--gta-cyan))!important}
-.quest-head{padding:13px 14px 5px}
-.quest-appreciation{display:flex;align-items:center;gap:7px;margin:7px 0 3px;color:var(--gta-pink);font:700 11px/1.3 ui-sans-serif,system-ui,sans-serif;letter-spacing:.01em;text-transform:none}
-.quest-appreciation .heart{font-size:16px;line-height:1}
+.quest-card{padding:0!important;overflow:visible!important;border:0!important;border-radius:0!important;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}
+.quest-banner{height:4px;background:var(--quest-border,var(--gta-pink))!important;border-radius:99px;width:100%}
+.quest-head{padding:14px 4px 6px}
+.quest-body{padding:6px 4px 18px}
+.gta-mission-list{gap:0}
+.gta-mission-list .quest-card+.quest-card{border-top:1px solid #ffffff30!important;margin-top:4px;padding-top:12px!important}
+.quest-appreciation{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;white-space:normal;margin:7px 0 3px;color:var(--gta-pink);font:700 11px/1.3 ui-sans-serif,system-ui,sans-serif;letter-spacing:.01em;text-transform:none}
+.quest-appreciation .heart{display:inline-flex;flex:none;white-space:nowrap;font-size:16px;line-height:1}
+.map-canvas .leaflet-popup-content-wrapper{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+.map-canvas .leaflet-popup-tip{display:none!important}
+.map-canvas .leaflet-popup-content{margin:0!important;width:auto!important}
 .quest-pin-popup{width:min(270px,70vw);overflow:hidden;border-radius:10px;color:#f5f0e6;background:#111b24;border:1px solid #ffffff35;box-shadow:0 8px 26px #0008;font:12px/1.4 ui-sans-serif,system-ui,sans-serif}
 .quest-pin-banner{position:relative;min-height:112px;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(135deg,#26364a,#111b24);background-size:cover;background-position:center}
 .quest-pin-banner:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#07111a22 0%,#07111ad9 100%)}
 .quest-pin-banner>*{position:relative;z-index:1}
-.quest-pin-banner .quest-banner{position:absolute;top:0;left:0;right:0;height:3px}
+.quest-pin-banner .quest-banner{position:absolute;top:0;left:0;right:0;height:4px;border-radius:0}
 .quest-pin-title{font:800 14px/1.2 ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase}
 .quest-pin-appreciation{display:flex;align-items:center;gap:6px;margin-top:8px;color:#ff83a9;font:700 11px/1.25 ui-sans-serif,system-ui,sans-serif}
+.quest-pin-appreciation span:first-child{white-space:nowrap;flex:none}
 .quest-pin-body{padding:10px 12px 12px}
 .quest-pin-body button{margin-top:9px;padding:6px 10px;font-size:10px}
 .quest-title{font:800 14px ui-monospace,monospace;letter-spacing:.03em;text-transform:uppercase}
@@ -1280,13 +1287,12 @@ function syncReply(){   // after every render: restore the bar where the spring 
 function setReply(r){ if (replyTo) replyGhost = replyTo; replyTo = r; if (r) replyGhost = null; render(); if (r) $('#nt')?.focus(); }
 function questCard(q){
   const owner = people[q.owner_id] || {}, av = owner.avatar_url && urlCache[owner.avatar_url];
-  const ownerBanner = owner.theme?.banner?.path ? urlCache[owner.theme.banner.path] || '' : '';
   const items = Array.isArray(q.items) ? q.items : [], done = missionDone(q.id);
   const accent = /^#[0-9a-f]{6}$/i.test(q.accent || '') ? q.accent : '#ff6b9a';
+  const ownerBorder = /^#[0-9a-f]{6}$/i.test(owner.border_color || '') ? owner.border_color : accent;
   const mine = String(q.owner_id) === String(me);
-  const bannerStyle = ownerBanner ? ` style="background-image:linear-gradient(180deg,#07111a22,#07111acb),url('${esc(ownerBanner)}');background-size:cover;background-position:center"` : '';
-  return `<article class="card gl quest-card" style="--quest-accent:${accent};--quest-border:${esc(owner.border_color || accent)}">
-    <div class="quest-banner"${bannerStyle}></div>
+  return `<article class="quest-card" style="--quest-accent:${accent};--quest-border:${esc(ownerBorder)}">
+    <div class="quest-banner"></div>
     <div class="quest-head">${av ? `<img class="quest-avatar" src="${esc(av)}" alt="">` : '<div class="quest-avatar" style="display:grid;place-items:center">🎯</div>'}
       <div style="min-width:0;flex:1"><div class="quest-title">${esc(q.title)}</div><div class="quest-appreciation"><span class="heart">＋♥</span><span>${esc(owner.name || 'Someone')} will appreciate this</span></div><div class="quest-meta">${esc(owner.name || 'Unknown operative')} · ${new Date(q.created_at).toLocaleString()}</div></div>
       <span class="quest-status ${done?'done':''}">${done?'✓ Cleared':'● Active'}</span>
@@ -1334,7 +1340,8 @@ function refreshMap(){
       const owner=people[q.owner_id]||{}, ownerName=owner.name||'Someone';
       const pinBanner=owner.theme?.banner?.path ? urlCache[owner.theme.banner.path]||'' : '';
       const pinBannerStyle=pinBanner ? `background-image:linear-gradient(180deg,#07111a22,#07111ad9),url('${esc(pinBanner)}')` : '';
-      const popup=`<div class="quest-pin-popup"><div class="quest-pin-banner" style="${pinBannerStyle}"><div class="quest-banner"></div><div class="quest-pin-title">${esc(q.title)}</div><div class="quest-pin-appreciation"><span>＋♥</span><span>${esc(ownerName)} will appreciate this</span></div></div><div class="quest-pin-body">${esc(q.description||'Mission objective')}<br><button onclick="document.querySelector('[data-mission-focus=&quot;${esc(q.id)}&quot;]')?.scrollIntoView({behavior:'smooth',block:'center'})">View mission</button></div></div>`;
+      const ownerBorder=/^#[0-9a-f]{6}$/i.test(owner.border_color||'')?owner.border_color:'#ff6b9a';
+      const popup=`<div class="quest-pin-popup"><div class="quest-pin-banner" style="${pinBannerStyle}"><div class="quest-banner" style="background:${esc(ownerBorder)}"></div><div class="quest-pin-title">${esc(q.title)}</div><div class="quest-pin-appreciation"><span>＋♥</span><span>${esc(ownerName)} will appreciate this</span></div></div><div class="quest-pin-body">${esc(q.description||'Mission objective')}<br><button onclick="document.querySelector('[data-mission-focus=&quot;${esc(q.id)}&quot;]')?.scrollIntoView({behavior:'smooth',block:'center'})">View mission</button></div></div>`;
       L.marker([Number(q.latitude),Number(q.longitude)],{icon}).addTo(mapInstance).bindPopup(popup);
     });
     if(pts.length){const bounds=L.latLngBounds(pts);mapInstance.fitBounds(bounds,{padding:[35,35],maxZoom:13});if(bounds.getNorthEast().equals(bounds.getSouthWest()))mapInstance.setZoom(13);}

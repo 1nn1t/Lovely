@@ -1326,11 +1326,21 @@ function refreshMap(){
     mapInstance.on('click',e=>{
       const form=$('#quest-form'); if(!form)return;
       $('#q-lat').value=e.latlng.lat.toFixed(6);$('#q-lng').value=e.latlng.lng.toFixed(6);
+      const coords=form.querySelector('.coord-options');if(coords)coords.open=true;
       form.hidden=false;form.scrollIntoView({behavior:'smooth',block:'nearest'});
       toast('Mission coordinates locked in.');
     });
     if(status)status.textContent='Tap the map to set a new mission location.';
   }catch(e){if(status)status.textContent='Map system error: '+e.message;}
+}
+
+async function geocodeMissionAddress(address){
+  const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q='+encodeURIComponent(address);
+  const response=await fetch(url,{headers:{'Accept':'application/json'}});
+  if(!response.ok)throw new Error('Address lookup is temporarily unavailable.');
+  const results=await response.json();
+  if(!results.length)throw new Error('No matching address found. Try adding a city or ZIP code.');
+  return {latitude:Number(results[0].lat),longitude:Number(results[0].lon)};
 }
 
 async function shareMyLocation(){
@@ -1395,7 +1405,7 @@ const views = {
     const shown=quests.filter(q=>missionFilter==='all'||(missionFilter==='active'&&!missionDone(q.id))||(missionFilter==='completed'&&missionDone(q.id)));
     return `<div class="map-shell">
       <div class="card gl">
-        <div class="gta-topline"><div><div class="gta-eyebrow">New York City • New York State</div><div class="gta-title">Mission <em>Control</em></div><div class="gta-sub">FIELD OPERATIONS</div></div><button id="map-share">${locationWatch===null?'Share GPS':'Stop GPS'}</button></div>
+        <div class="gta-topline"><div><div class="gta-eyebrow">New York City • New York State</div><div class="gta-title">Mission <em>Control</em></div><div class="gta-sub">FIELD OPERATIONS</div></div><button id="map-share">${locationWatch===null?'Share Location':'Stop Sharing'}</button></div>
         <div class="gta-stats">
           <div class="gta-stat"><b>${total}</b><span>Total missions</span></div>
           <div class="gta-stat"><b>${completed}</b><span>Completed</span></div>
@@ -1423,9 +1433,13 @@ const views = {
         <label>Mission name<input id="q-title" maxlength="70" placeholder="e.g. The Port Job"></label>
         <label>Objective / briefing<textarea id="q-desc" maxlength="500" placeholder="Mission briefing…"></textarea></label>
         <label>Checklist <span class="muted">(one objective per line)</span><textarea id="q-items" maxlength="1200" placeholder="Secure the vehicle&#10;Reach the drop point"></textarea></label>
-        <label>Latitude<input id="q-lat" type="number" step="any" placeholder="Tap map or use GPS"></label>
-        <label>Longitude<input id="q-lng" type="number" step="any" placeholder="Tap map or use GPS"></label>
-        <div class="row"><button class="ghost" id="quest-use-location">Use my GPS</button><label style="flex:0 0 72px;margin:0">Color<input id="q-accent" type="color" value="${esc(my.theme?.accent||'#ff6b9a')}" aria-label="Mission color"></label></div>
+        <label>Mission address<input id="q-address" maxlength="240" autocomplete="street-address" placeholder="Enter a street address or place name"></label>
+        <p class="muted" style="margin:4px 0 8px">We'll find the map pin from this address. You can also tap the map to choose a spot.</p>
+        <details class="coord-options"><summary>Use coordinates instead (optional)</summary>
+          <label>Latitude<input id="q-lat" type="number" step="any" placeholder="e.g. 40.7128"></label>
+          <label>Longitude<input id="q-lng" type="number" step="any" placeholder="e.g. -74.0060"></label>
+        </details>
+        <div class="row"><button class="ghost" id="quest-use-location">Use current location</button><label style="flex:0 0 72px;margin:0">Color<input id="q-accent" type="color" value="${esc(my.theme?.accent||'#ff6b9a')}" aria-label="Mission color"></label></div>
         <div class="quest-actions"><button id="quest-save">Deploy mission</button><button class="ghost" id="quest-cancel">Abort</button></div><p class="muted" id="quest-error"></p>
       </div>
     </div>`;
@@ -1520,10 +1534,19 @@ const actions = {
   'map-refresh': refreshMap,
   'quest-new'(){ const f=$('#quest-form'); if(f) f.hidden=false; },
   'quest-cancel'(){ const f=$('#quest-form'); if(f)f.hidden=true; },
-  'quest-use-location'(){ if(!navigator.geolocation)return toast('Location services unavailable.');navigator.geolocation.getCurrentPosition(p=>{$('#q-lat').value=p.coords.latitude;$('#q-lng').value=p.coords.longitude;},e=>toast(e.message),{enableHighAccuracy:true,timeout:12000}); },
+  'quest-use-location'(){ if(!navigator.geolocation)return toast('Location services unavailable.');navigator.geolocation.getCurrentPosition(p=>{$('#q-lat').value=p.coords.latitude;$('#q-lng').value=p.coords.longitude;const d=$('.coord-options');if(d)d.open=true;},e=>toast(e.message),{enableHighAccuracy:true,timeout:12000}); },
   async 'quest-save'(){
-    const title=$('#q-title').value.trim(),description=$('#q-desc').value.trim(),latitude=Number($('#q-lat').value),longitude=Number($('#q-lng').value),items=$('#q-items').value.split('\n').map(x=>x.trim()).filter(Boolean),accent=$('#q-accent').value;
-    const err=$('#quest-error'); if(!title){err.textContent='Add a title first.';return;} if(!$('#q-lat').value.trim()||!$('#q-lng').value.trim()||!Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180){err.textContent='Choose a valid pin location.';return;}
+    const title=$('#q-title').value.trim(),description=$('#q-desc').value.trim(),address=$('#q-address')?.value.trim()||'',items=$('#q-items').value.split('\n').map(x=>x.trim()).filter(Boolean),accent=$('#q-accent').value;
+    const err=$('#quest-error'); if(!title){err.textContent='Add a title first.';return;}
+    let latitude=Number($('#q-lat')?.value),longitude=Number($('#q-lng')?.value);
+    if(address){
+      err.textContent='Looking up address…';
+      try{const point=await geocodeMissionAddress(address);latitude=point.latitude;longitude=point.longitude;}
+      catch(e){err.textContent=e.message;return;}
+    }else if(!$('#q-lat')?.value.trim()||!$('#q-lng')?.value.trim()){
+      err.textContent='Enter an address, tap the map to drop a pin, or add coordinates under the optional section.';return;
+    }
+    if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180){err.textContent='Enter a valid address or valid coordinates.';return;}
     const {data,error}=await sb.from('quests').insert({owner_id:me,title,description,items,latitude,longitude,accent}).select().single();
     if(error){err.textContent='Could not create pin: '+error.message+' (run map_quests.sql first)';return;} quests.unshift(data);render();toast('Pin shared.');
   },
@@ -1878,21 +1901,7 @@ function showErr(e){
 addEventListener('unhandledrejection', ev => showErr(ev.reason));
 addEventListener('error', ev => showErr(ev.error || ev.message));
 if (!MAINTENANCE_MODE) { initNav(); applyTheme(); boot().catch(showErr); }
-</script><!-- Lovely upgrade: paste this whole block right before 
-<style id="bottom-map-alignment-fix">
-/* Keep the mission-count pill clear of the floating bottom navigation. */
-@media (max-width: 767px) {
-  body.mapfull .mcount {
-    bottom: calc(env(safe-area-inset-bottom) + var(--nav-h, 76px) + 28px);
-    z-index: 9;
-  }
-
-  body.mapfull #nav {
-    z-index: 8;
-  }
-}
-</style>
-\n</body> in your app -->
+</script><!-- Lovely upgrade: paste this whole block right before </body> in your app -->
 <style>
 /* full-screen map */
 body.mapfull{--mb:var(--message-composer-bottom,82px)}
@@ -1904,7 +1913,10 @@ body.mapfull #map-canvas .leaflet-bottom{bottom:calc(var(--mb) + 48px)}
 .maptop{position:fixed;z-index:4;top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;display:flex;justify-content:center;gap:8px}
 .maptop button{font-size:13px;font-weight:700}
 .maptop button.ghost{background:color-mix(in srgb,#101820 78%,transparent)}
-.mcount{position:fixed;z-index:4;left:50%;translate:-50% 0;bottom:var(--mb);white-space:nowrap;font-size:14px;font-weight:700;background:color-mix(in srgb,#101820 85%,transparent);border:1px solid #ffffff30}
+.mcount{position:fixed;z-index:4;left:50%;translate:-50% 0;top:calc(env(safe-area-inset-top) + 62px);bottom:auto;white-space:nowrap;font-size:14px;font-weight:700;background:color-mix(in srgb,#101820 85%,transparent);border:1px solid #ffffff30}
+.coord-options{margin:10px 0;padding:10px 12px;border:1px solid #ffffff24;border-radius:10px;background:#07101855}
+.coord-options summary{cursor:pointer;font-size:12px;font-weight:700;opacity:.8}
+.coord-options label{display:block;margin-top:9px}
 .nm-list{max-height:32dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:grid;gap:8px;align-content:start}
 #account-drawer .nm-list .card{margin:0;-webkit-backdrop-filter:none;backdrop-filter:none}
 #account-drawer .gta-filters{justify-content:center}

@@ -610,7 +610,7 @@ let editing = null, lpSuppress = false, ghosts = new Set();   // ghosts: ids who
 const urlCache = {};
 const partner = () => Object.values(people).find(p => p.id !== me);
 const online = p => p && Date.now() - new Date(p.last_seen) < 75000;
-const defPresets = ["ðŸ’¼ Working","ðŸ˜´ Sleeping","ðŸ½ï¸ Eating","ðŸš— Commuting","ðŸŽ® Playing"];
+const defPresets = ["ðŸ’¼ Working","ðŸ˜´ Sleeping","ðŸ�½ï¸� Eating","ðŸš— Commuting","ðŸŽ® Playing"];
 const seg = s => [...new Intl.Segmenter(undefined, {granularity: 'grapheme'}).segment((s || '').trim())].map(x => x.segment);
 const isEmoji = g => /\p{Extended_Pictographic}/u.test(g);
 const emojiKey = s => { const g = seg(s)[0] || ''; return isEmoji(g) ? g.replace(/\uFE0F/g, '') : ''; };
@@ -1920,8 +1920,8 @@ body.mapfull .map-shell .quest-form{position:fixed;z-index:6;left:10px;right:10p
     const active = quests.filter(q => !missionDone(q.id)).length;
     sheet.innerHTML = `<button type="button" class="grab">${active} active mission${active === 1 ? '' : 's'}</button><div class="mapsheet-body"></div>`;
     const info = $('#map-status').closest('.card');
-    top.append($('#quest-new'), $('#map-refresh'), $('#map-share'));
     $('#quest-new').textContent = '+ Mission'; $('#map-refresh').textContent = 'Recenter';
+    top.append($('#quest-new'), $('#map-refresh'), $('#map-share'));
     $('.gta-map-tools .map-toolbar').remove();
     sheet.lastChild.append($('.gta-filters'), $('.gta-mission-list'), info);
     $('.map-shell > .gta-eyebrow')?.remove(); $('.gta-map-tools')?.remove();

@@ -2535,3 +2535,77 @@ body .map-shell .quest-form#quest-form{
 </script>
 
 </body></html>
+
+<style id="lovely-glass-cleanup">
+/* Clean pass: keep the liquid-glass identity on the navigation, not every
+   surface. Safari can render masked pseudo-rims as visible rectangular boxes,
+   so remove those generic overlays and use real, rounded borders instead. */
+:root{
+  --glass-blur:2px;
+  --glass-sat:125%;
+  --lg-blur:3px;
+  --lg-saturation:125%;
+  --lg-surface:rgba(24,22,32,.72);
+  --lg-edge:rgba(255,255,255,.14);
+  --lg-edge-soft:rgba(255,255,255,.07);
+  --lg-highlight:rgba(255,255,255,.18);
+}
+.card::before,
+button.ghost::before,
+.messages-title::before,
+.message-composer::before,
+.message:not(.me)::before,
+#toast::before,
+button:not(.ni,.tgl,.ghost)::before{
+  display:none!important;
+  content:none!important;
+}
+/* Ordinary content surfaces stay clear and readable. */
+#app .card.gl,
+#account-drawer,
+.reply-preview,
+.message-composer,
+.messages-title,
+.quest-pin-popup,
+.maptop,.mcount,.coord-options,.mm-panel,
+.pv-stage,.pv-head,.pv-seg,.map-toolbar,.gta-filters,
+.map-user-row,.thread-list,#toast,.maintenance-card,
+.gta-mission-list .quest-card{
+  -webkit-backdrop-filter:blur(2px) saturate(125%)!important;
+  backdrop-filter:blur(2px) saturate(125%)!important;
+}
+.message:not(.me){
+  -webkit-backdrop-filter:blur(1px) saturate(115%)!important;
+  backdrop-filter:blur(1px) saturate(115%)!important;
+}
+/* Keep the bottom navigation as the one prominent glass element. */
+#nav{
+  -webkit-backdrop-filter:blur(7px) saturate(155%)!important;
+  backdrop-filter:blur(7px) saturate(155%)!important;
+}
+#nav .glass-indicator{
+  -webkit-backdrop-filter:blur(5px) saturate(150%)!important;
+  backdrop-filter:blur(5px) saturate(150%)!important;
+}
+/* Map controls should read as compact translucent controls, not frosted tiles. */
+.leaflet-popup-content-wrapper,.leaflet-popup-tip,
+.leaflet-control-zoom,.leaflet-bar,.leaflet-control-attribution{
+  -webkit-backdrop-filter:blur(2px) saturate(120%)!important;
+  backdrop-filter:blur(2px) saturate(120%)!important;
+}
+/* The mission drawer gets a restrained blur; the map remains visible behind it. */
+#mission-sheet-backdrop{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  background:rgba(3,7,12,.30)!important;
+}
+#quest-form{
+  background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.012) 45%,rgba(0,0,0,.12)),rgba(17,23,32,.94)!important;
+  -webkit-backdrop-filter:blur(5px) saturate(130%)!important;
+  backdrop-filter:blur(5px) saturate(130%)!important;
+  border-color:rgba(255,255,255,.17)!important;
+}
+/* Restore a clean keyboard focus ring without permanent element bounding boxes. */
+input:focus,textarea:focus,select:focus{outline:2px solid color-mix(in srgb,var(--accent) 72%,white)!important;outline-offset:2px}
+button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none!important}
+</style>

@@ -1878,7 +1878,21 @@ function showErr(e){
 addEventListener('unhandledrejection', ev => showErr(ev.reason));
 addEventListener('error', ev => showErr(ev.error || ev.message));
 if (!MAINTENANCE_MODE) { initNav(); applyTheme(); boot().catch(showErr); }
-</script><!-- Lovely upgrade: paste this whole block right before </body> in your app -->
+</script><!-- Lovely upgrade: paste this whole block right before 
+<style id="bottom-map-alignment-fix">
+/* Keep the mission-count pill clear of the floating bottom navigation. */
+@media (max-width: 767px) {
+  body.mapfull .mcount {
+    bottom: calc(env(safe-area-inset-bottom) + var(--nav-h, 76px) + 28px);
+    z-index: 9;
+  }
+
+  body.mapfull #nav {
+    z-index: 8;
+  }
+}
+</style>
+\n</body> in your app -->
 <style>
 /* full-screen map */
 body.mapfull{--mb:var(--message-composer-bottom,82px)}

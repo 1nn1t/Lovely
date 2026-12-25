@@ -1,4 +1,4 @@
-<<!doctype html>
+<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -145,7 +145,7 @@ body.nonav #nav{display:none}
 
 @media(max-width:767px){
   /* Find My metrics (measured from the recording, in pt): bar 336x78, radius ~39, tabs 70 wide, selection pill 84x49, expanded sheet 364 wide, radius 38, inner bar inset 14 */
-  #nav{left:50%;bottom:calc(env(safe-area-inset-bottom) + 8px);translate:-50% 0;transform-origin:50% 100%;
+  #nav{left:50%;bottom:calc(env(safe-area-inset-bottom) + 2px);translate:-50% 0;transform-origin:50% 100%;
     scale:calc(var(--nav-scale,1) * var(--nav-motion-x,1)) calc(var(--nav-scale,1) * var(--nav-motion-y,1));
     justify-content:flex-end;width:min(336px,calc((100vw - 16px) / var(--nav-scale,1)));padding:0;border:1px solid #ffffff40;border-radius:39px;overflow:hidden;
     background:transparent;

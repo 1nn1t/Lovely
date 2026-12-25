@@ -1,4 +1,4 @@
-<!doctype html>
+<<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -135,7 +135,11 @@ body.maintenance-mode #maintenance-screen{display:block;width:min(100%,440px)}
 #nav{position:fixed;z-index:5;display:flex;flex-direction:column;align-items:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .ni{background:none;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:8px 16px;border-radius:999px;opacity:.65}
 .ni.on{opacity:1;color:var(--accent)}
-.ni .ico{width:24px;height:24px}
+ .ni .ico{width:24px;height:24px}
+/* Icon-only navigation: remove tab captions and center each icon in its full hit area. */
+#nav-row>.ni{align-items:center;justify-content:center}
+#nav-row>.ni>span{display:none!important}
+#nav-row>.ni>.ico{display:block;flex:none;margin:auto}
 .tgl,.glass-indicator{display:none}
 body.nonav #nav{display:none}
 

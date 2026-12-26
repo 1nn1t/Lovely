@@ -849,10 +849,10 @@ function lgSync(){
 function setLift(v){ lg.lift = v; nav.classList.toggle('lifted', v); lgStart(); }
 function lgPaint(){
   const el = $('#lens'); if (!el) return;
-  const row = $('#nav-row'), W = row.clientWidth, g = clamp((lg.s - 1) / (LIFT - 1), 0, 1);
-  const st = clamp(lg.q, -.09, .22), p = clamp(mn.p, 0, 1);
-  const w = Math.min(W + 8, (lg.w + 22 * g) * (1 + st)), h = Math.min((49 + 5 * p + 13 * g) * (1 - st * .6), row.clientHeight + 4);
-  const x = clamp(lg.x + (lg.w - w) / 2, -4, W - w + 4), H = row.clientHeight, L = row.offsetLeft;
+  const row = $('#nav-row'), W = row.clientWidth, u = (lg.s - 1) / (LIFT - 1), g = clamp(u, 0, 1);
+  const st = clamp(lg.q, 0, .07), p = clamp(mn.p, 0, 1);
+  const w = Math.min(W + 8, (lg.w + (u > 0 ? 22 : 24) * u) * (1 + st)), h = Math.min((49 + 5 * p + (u > 0 ? 13 : -15) * u) * (1 - st * .6), row.clientHeight + 4);
+  const x = clamp(lg.x + (lg.w - w) / 2, -9, W - w + 9), H = row.clientHeight, L = row.offsetLeft;
   const G = navItems().map(b => [b.offsetLeft, b.offsetTop, b.offsetWidth, b.offsetHeight]);
   setMotion();
   nav.style.setProperty('--lx', (x + w / 2 + L) + 'px');
@@ -875,17 +875,16 @@ function lgPaint(){
 function lgStart(){ if (!lg.raf) { lg.last = performance.now(); lg.raf = requestAnimationFrame(lgFrame); } }
 function lgFrame(now){
   const dt = Math.min(.032, (now - lg.last) / 1000); lg.last = now;
-  const ts = lg.lift || Math.abs(lg.tx - lg.x) > 6 ? LIFT : 1, stretch = lg.drag ? Math.min(.018, Math.abs(lg.vx) / 7000) : 0;
+  const ts = lg.lift || (Math.abs(lg.tx - lg.x) > 14 && (lg.tx - lg.x) * lg.vx >= 0) ? LIFT : 1, stretch = lg.drag ? Math.min(.018, Math.abs(lg.vx) / 7000) : 0;
   const kxT = 1 + (lg.lift ? .008 : 0) + stretch, kyT = 1 + (lg.lift ? .005 : 0) - stretch * .3;
-  [lg.x, lg.vx] = spring(lg.x, lg.vx, lg.tx, lg.drag ? 650 : 260, lg.drag ? 40 : 25, dt);
-  [lg.q, lg.vq] = spring(lg.q, lg.vq, Math.min(.22, Math.abs(lg.vx) / 2600), 420, 17, dt);
+  [lg.x, lg.vx] = spring(lg.x, lg.vx, lg.tx, lg.drag ? 650 : 230, lg.drag ? 40 : 21, dt);
+  [lg.q, lg.vq] = spring(lg.q, lg.vq, Math.min(.07, Math.abs(lg.vx) / 9000), 420, 34, dt);
   [lg.w, lg.vw] = spring(lg.w, lg.vw, lg.tw, 300, 32, dt);
-  [lg.s, lg.vs] = spring(lg.s, lg.vs, ts, 380, 28, dt);
+  [lg.s, lg.vs] = spring(lg.s, lg.vs, ts, 390, ts > 1 ? 30 : 15, dt);
   [lg.kx, lg.vkx] = spring(lg.kx, lg.vkx, kxT, 190, 19, dt);
   [lg.ky, lg.vky] = spring(lg.ky, lg.vky, kyT, 190, 19, dt);
   const max = maxX(lg.w);
-  lg.x = clamp(lg.x, 0, max); lg.tx = clamp(lg.tx, 0, max);
-  if ((lg.x === 0 && lg.vx < 0) || (lg.x === max && lg.vx > 0)) lg.vx = 0;
+  lg.x = clamp(lg.x, -9, max + 9); lg.tx = clamp(lg.tx, 0, max);
   const rest = [[lg.x, lg.tx, .1], [lg.vx, 0, .5], [lg.w, lg.tw, .1], [lg.vw, 0, .5], [lg.s, ts, .002], [lg.vs, 0, .01],
     [lg.kx, kxT, .0005], [lg.ky, kyT, .0005], [lg.vkx, 0, .002], [lg.vky, 0, .002], [lg.q, 0, .003], [lg.vq, 0, .03]].every(([a, b, e]) => Math.abs(a - b) < e);
   if (rest && !lg.drag) { Object.assign(lg, {x: lg.tx, w: lg.tw, s: ts, kx: kxT, ky: kyT, vx: 0, vw: 0, vs: 0, vkx: 0, vky: 0, q: 0, vq: 0, raf: 0}); return lgPaint(); }

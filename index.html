@@ -659,6 +659,17 @@ body.nonav #nav{display:none}
 .quest-card[data-qid] .quest-actions{gap:6px;margin:12px 13px 0 37px}
 .quest-card[data-qid] .quest-actions button{flex:1;justify-content:center;height:37px;padding:0 8px;font-size:14px}
 </style>
+<style id="glass-perf">
+/* chips and bubbles sit on glass or a soft backdrop already: no separate live blur for each */
+.card button.ghost,#account-drawer button.ghost,.message:not(.me){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+@media(max-width:767px){
+  /* one fixed blur, so it is never recalculated at a new radius mid-animation */
+  #nav #nav-css-material,#nav.expanded #nav-css-material{-webkit-backdrop-filter:blur(calc(var(--glass-blur,20px) * 1.15)) saturate(170%);backdrop-filter:blur(calc(var(--glass-blur,20px) * 1.15)) saturate(170%)}
+  #account-drawer,#nav.expanded #account-drawer{filter:none}
+  #nav,#nav.expanded{will-change:auto}
+  #nav::after{background:none}
+}
+</style>
 </head>
 <body class="nonav"><div id="bg"></div><div id="toast"></div><nav id="nav"></nav><main id="app"></main>
 <div id="maintenance-screen" role="status" aria-live="polite">
@@ -868,10 +879,17 @@ const lg = {x: 0, w: 0, s: 1, q: 0, vq: 0, vx: 0, vw: 0, vs: 0, tx: 0, tw: 0, kx
 const LIFT = 1.08;
 const glassTintAlpha = () => .02 + .14 * tintT;
 let bgGeneration = 0;
+const last = new WeakMap();
+function put(el, prop, v){
+  let m = last.get(el); if (!m) last.set(el, m = {});
+  if (m[prop] === v) return;
+  m[prop] = v;
+  if (prop[0] === '-') el.style.setProperty(prop, v); else el.style[prop] = v;
+}
 function setMotion(){   // Keep the navigation capsule geometrically stable while the account sheet is open.
   const stable = nav.classList.contains('expanded');
-  nav.style.setProperty('--nav-motion-x', (stable ? 1 : lg.kx * mn.sx).toFixed(4)); nav.style.setProperty('--nav-motion-y', (stable ? 1 : lg.ky * mn.sy).toFixed(4));
-  nav.style.setProperty('--sheet-x', mn.sx.toFixed(4)); nav.style.setProperty('--sheet-y', mn.sy.toFixed(4));
+  put(nav, '--nav-motion-x', (stable ? 1 : lg.kx * mn.sx).toFixed(4)); put(nav, '--nav-motion-y', (stable ? 1 : lg.ky * mn.sy).toFixed(4));
+  put(nav, '--sheet-x', mn.sx.toFixed(4)); put(nav, '--sheet-y', mn.sy.toFixed(4));
 }
 function applyTint(i){   // 5 notches: 0 = clearest ... 4 = most tinted
   const t = clamp(Math.round(Number(i)), 0, 4) / 4; tintT = t;
@@ -908,7 +926,6 @@ function lgPaint(){
   const x = clamp(lg.x + (lg.w - w) / 2, -9, W - w + 9), H = row.clientHeight, L = row.offsetLeft;
   const G = navItems().map(b => [b.offsetLeft, b.offsetTop, b.offsetWidth, b.offsetHeight]);
   setMotion();
-  nav.style.setProperty('--lx', (x + w / 2 + L) + 'px');
   el.style.setProperty('--g', g.toFixed(3));
   Object.assign(el.style, {transform: `translate3d(${x}px,-50%,0)`, width: w + 'px', height: h + 'px'});
   let ink = $('#lens-ink');
@@ -921,13 +938,14 @@ function lgPaint(){
     const near = Math.max(0, 1 - Math.abs(G[i][0] + G[i][2] / 2 - (x + w / 2)) / G[i][2]);
     const k = `scale(${(1 + .26 * g * near).toFixed(3)})`, c = ink.children[i];
     Object.assign(c.style, {left: G[i][0] + 'px', top: G[i][1] + 'px', width: G[i][2] + 'px', height: G[i][3] + 'px'});
-    b.querySelector('.ico').style.transform = c.firstChild.style.transform = k;
+    const ico = b.querySelector('.ico'); put(ico, 'transform', k); put(c.firstChild, 'transform', k);
   });
   const a = x + 3, z = x + w - 3;
   ink.style.clipPath = `inset(-8px ${W - z}px -8px ${a}px)`;
   navItems().forEach((b, i) => {
     const l = a - G[i][0], r = z - G[i][0];
-    b.style.webkitMaskImage = b.style.maskImage = `linear-gradient(90deg,#000 ${l}px,transparent ${l}px,transparent ${r}px,#000 ${r}px)`;
+    const mask = r <= 0 || l >= G[i][2] ? 'none' : `linear-gradient(90deg,#000 ${l.toFixed(1)}px,transparent ${l.toFixed(1)}px,transparent ${r.toFixed(1)}px,#000 ${r.toFixed(1)}px)`;
+    put(b, 'webkitMaskImage', mask); put(b, 'maskImage', mask);
   });
   nav.style.overflow = g > .01 && p < .01 ? 'visible' : '';   // let the lifted glass spill past the bar
 }
@@ -935,7 +953,7 @@ function lgStart(){ if (!lg.raf) { lg.last = performance.now(); lg.raf = request
 function lgFrame(now){
   const dt = Math.min(.032, (now - lg.last) / 1000); lg.last = now;
   const ts = lg.lift || (lg.hold = Math.abs(lg.tx - lg.x) > 14 && (lg.tx - lg.x) * lg.vx >= 0 ? .12 : (lg.hold || 0) - dt) > 0 ? LIFT : 1, stretch = lg.drag ? Math.min(.018, Math.abs(lg.vx) / 7000) : 0;
-  const kxT = 1 + (lg.lift ? .008 : 0) + stretch, kyT = 1 + (lg.lift ? .005 : 0) - stretch * .3;
+  const kxT = 1, kyT = 1;
   if (lg.drag) { [lg.x, lg.vx] = spring(lg.x, lg.vx, lg.tx, 500, 45, dt); lg.to = null; }
   else {
     if (lg.to !== lg.tx) {
@@ -1066,12 +1084,12 @@ document.addEventListener('pointerdown', e => { if (expandedMenu && !e.target.cl
 function syncComposer(){
   if (isDesk() || document.body.classList.contains('nonav')) return;
   const h = nav.getBoundingClientRect().height;
-  const composerBottom = 8 + h + 12;
+  const composerBottom = parseFloat(getComputedStyle(nav).bottom) + h + 16;   // screen bottom to message box: 16 above the bar or drawer, as in iOS Messages
   const composer = $('#app .message-composer'), composerHeight = composer?.offsetHeight || 52;
   const lists = [$('#note-list'), $('#thread-list')].filter(Boolean);
   const pinned = lists.filter(list => list.scrollHeight - list.scrollTop - list.clientHeight < 2);
   rootStyle.setProperty('--nav-h', h + 'px');
-  rootStyle.setProperty('--message-composer-bottom', composerBottom + 'px');
+  rootStyle.setProperty('--message-composer-bottom', `calc(${composerBottom}px - env(safe-area-inset-bottom))`);
   rootStyle.setProperty('--messages-bottom-space', Math.max(172, composerBottom + composerHeight + 16) + 'px');
   pinned.forEach(list => { list.scrollTop = list.scrollHeight; });
 }

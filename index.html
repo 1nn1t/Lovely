@@ -653,6 +653,11 @@ body.nonav #nav{display:none}
 #ask button.del{color:#ff8585}
 @keyframes quest-in{from{opacity:0}}
 @keyframes ask-pop{from{opacity:0;transform:scale(1.12)}}
+/* line spans the whole highlight (an older width:100% rule was holding it short) */
+.quest-card[data-qid] .quest-banner{width:calc(100% + 24px)!important}
+/* Find My proportions: each about 152 x 37, 6 apart, inset 53 left and 29 right of the card */
+.quest-card[data-qid] .quest-actions{gap:6px;margin:12px 13px 0 37px}
+.quest-card[data-qid] .quest-actions button{flex:1;justify-content:center;height:37px;padding:0 8px;font-size:14px}
 </style>
 </head>
 <body class="nonav"><div id="bg"></div><div id="toast"></div><nav id="nav"></nav><main id="app"></main>

@@ -850,6 +850,11 @@ function lgSync(){
     lgPaint();
   } else if (Math.abs(lg.tx - lg.x) > .1 || Math.abs(lg.tw - lg.w) > .1) lgStart();
 }
+function keyed(t, k){   // linear interpolation through [time, value] points
+  if (t <= k[0][0]) return k[0][1];
+  for (let i = 1; i < k.length; i++) if (t < k[i][0]) return k[i - 1][1] + (k[i][1] - k[i - 1][1]) * (t - k[i - 1][0]) / (k[i][0] - k[i - 1][0]);
+  return k[k.length - 1][1];
+}
 function setLift(v){ lg.lift = v; nav.classList.toggle('lifted', v); lgStart(); }
 function lgPaint(){
   const el = $('#lens'); if (!el) return;
@@ -889,21 +894,31 @@ function lgFrame(now){
   const kxT = 1 + (lg.lift ? .008 : 0) + stretch, kyT = 1 + (lg.lift ? .005 : 0) - stretch * .3;
   if (lg.drag) { [lg.x, lg.vx] = spring(lg.x, lg.vx, lg.tx, 500, 45, dt); lg.to = null; }
   else {
-    if (lg.to !== lg.tx) { lg.from = lg.x; lg.to = lg.tx; lg.t = 0; lg.dur = clamp(.4 + Math.abs(lg.tx - lg.x) / 900, .45, .7); }
-    lg.t = Math.min(1, lg.t + dt / lg.dur);
-    const nx = lg.from + (lg.to - lg.from) * (.5 - .5 * Math.cos(Math.PI * lg.t));
-    lg.vx = (nx - lg.x) / dt; lg.x = nx;
+    if (lg.to !== lg.tx) {
+      lg.from = lg.x; lg.to = lg.tx; lg.t = 0;
+      const u0 = (lg.s - 1) / (LIFT - 1), moves = Math.abs(lg.tx - lg.x) > 2;
+      lg.play = moves || u0 > .5; lg.skip = u0 > .5 ? .18 : 0;   // already glass (drag release): go straight to the landing
+    }
+    lg.t += dt;
+    const d = lg.to - lg.from, over = Math.min(8, Math.abs(d) * .05) * Math.sign(d);
+    const e = keyed(lg.t, [[0,0],[.033,.11],[.067,.4],[.1,.66],[.133,.8],[.167,.92],[.22,1]]);
+    const o = lg.t > .22 ? keyed(lg.t, [[.22,0],[.3,1],[.4,.6],[.5,.2],[.55,0]]) : 0;
+    const nx = lg.from + d * e + over * o;
+    lg.vx = (nx - lg.x) / Math.max(dt, .001); lg.x = nx;
   }
-  [lg.q, lg.vq] = spring(lg.q, lg.vq, Math.min(.1, Math.abs(lg.vx) / 4000), 260, 32, dt);
+  [lg.q, lg.vq] = spring(lg.q, lg.vq, Math.min(.1, Math.abs(lg.vx) / 9000), 600, 45, dt);
   [lg.w, lg.vw] = spring(lg.w, lg.vw, lg.tw, 300, 32, dt);
-  [lg.s, lg.vs] = spring(lg.s, lg.vs, ts, ts > 1 ? 260 : 190, ts > 1 ? 29 : 21, dt);
+  if (!lg.drag && !lg.lift && lg.play && lg.t < .6) {
+    const u = keyed(lg.t + lg.skip, [[0,0],[.07,1],[.19,1],[.27,.45],[.37,-.34],[.47,-.1],[.6,0]]);
+    lg.s = 1 + (LIFT - 1) * u; lg.vs = 0;
+  } else [lg.s, lg.vs] = spring(lg.s, lg.vs, lg.lift || lg.drag ? LIFT : 1, 420, lg.lift || lg.drag ? 30 : 24, dt);
   [lg.kx, lg.vkx] = spring(lg.kx, lg.vkx, kxT, 190, 19, dt);
   [lg.ky, lg.vky] = spring(lg.ky, lg.vky, kyT, 190, 19, dt);
   const max = maxX(lg.w);
   lg.x = clamp(lg.x, -9, max + 9); lg.tx = clamp(lg.tx, 0, max);
   const rest = [[lg.x, lg.tx, .1], [lg.vx, 0, .5], [lg.w, lg.tw, .1], [lg.vw, 0, .5], [lg.s, ts, .002], [lg.vs, 0, .01],
     [lg.kx, kxT, .0005], [lg.ky, kyT, .0005], [lg.vkx, 0, .002], [lg.vky, 0, .002], [lg.q, 0, .003], [lg.vq, 0, .03]].every(([a, b, e]) => Math.abs(a - b) < e);
-  if (rest && !lg.drag) { Object.assign(lg, {x: lg.tx, w: lg.tw, s: ts, kx: kxT, ky: kyT, vx: 0, vw: 0, vs: 0, vkx: 0, vky: 0, q: 0, vq: 0, raf: 0}); return lgPaint(); }
+  if (rest && !lg.drag && !(lg.play && lg.t < .6)) { Object.assign(lg, {x: lg.tx, w: lg.tw, s: ts, kx: kxT, ky: kyT, vx: 0, vw: 0, vs: 0, vkx: 0, vky: 0, q: 0, vq: 0, raf: 0}); return lgPaint(); }
   lgPaint(); lg.raf = requestAnimationFrame(lgFrame);
 }
 

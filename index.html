@@ -604,6 +604,10 @@ body.nonav #nav{display:none}
 /* accent copy of the icons, visible only inside the lens */
 #lens-ink{position:absolute;inset:0;z-index:3;pointer-events:none;color:var(--accent)}
 #lens-ink>span{position:absolute;display:flex;align-items:center;justify-content:center}
+#nav{width:min(385px,calc((100vw - 56px) / var(--nav-scale,1)));
+  bottom:calc(max(8px,env(safe-area-inset-bottom) - 6px) * (1 - var(--p,0)) + 8px * var(--p,0))}
+#nav.expanded{width:min(calc((100vw - 16px) * var(--nav-scale-inverse,1)),424px);border-radius:44px}
+#nav-row{height:calc(75px - var(--p,0) * 16px);padding:0 22px;margin:0 calc(var(--p,0) * 16px) calc(var(--p,0) * 11px);border-radius:999px}
 #lens-ink .ico{width:27px;height:27px;stroke-width:2;filter:none}
 #nav .ni,#nav .ni.on,#nav .ni.hot,#nav.is-dragging .ni.on{color:var(--ink);opacity:1;transition:none}
 #nav .ni .ico,#nav .ni.on .ico,#nav .ni.hot .ico{transition:none;transform:none}
@@ -840,7 +844,7 @@ function lgSync(){
   if (isDesk()) return;
   const items = navItems(), b = items.find(x => x.dataset.tab === tab) || items[0];
   if (!b?.offsetWidth) return;
-  lg.tw = b.offsetWidth + 14; lg.tx = clamp(bx(b) - 7, 0, maxX(lg.tw));
+  lg.tw = b.offsetWidth + 18; lg.tx = clamp(bx(b) - 9, 0, maxX(lg.tw));
   if (!lg.init || reduced()) {
     Object.assign(lg, {x: lg.tx, w: lg.tw, vx: 0, vw: 0, init: true});
     lgPaint();
@@ -850,8 +854,8 @@ function setLift(v){ lg.lift = v; nav.classList.toggle('lifted', v); lgStart(); 
 function lgPaint(){
   const el = $('#lens'); if (!el) return;
   const row = $('#nav-row'), W = row.clientWidth, u = (lg.s - 1) / (LIFT - 1), g = clamp(u, 0, 1);
-  const st = clamp(lg.q, 0, .2), p = clamp(mn.p, 0, 1);
-  const w = Math.min(W + 8, (lg.w + (u > 0 ? 36 : 32) * u) * (1 + st)), h = Math.min((49 + 5 * p + (u > 0 ? 31 : -20) * u) * (1 - st * .7), row.clientHeight + 8);
+  const st = clamp(lg.q, 0, .1), p = clamp(mn.p, 0, 1);
+  const w = Math.min(W + 8, (lg.w + (u > 0 ? 28 : 24) * u) * (1 + st)), h = Math.min((47 + 5 * p + (u > 0 ? 21 : -12) * u) * (1 - st * .7), row.clientHeight + 14);
   const x = clamp(lg.x + (lg.w - w) / 2, -9, W - w + 9), H = row.clientHeight, L = row.offsetLeft;
   const G = navItems().map(b => [b.offsetLeft, b.offsetTop, b.offsetWidth, b.offsetHeight]);
   setMotion();
@@ -866,7 +870,7 @@ function lgPaint(){
   }
   navItems().forEach((b, i) => {   // icons swell as the glass passes over them; both copies move together
     const near = Math.max(0, 1 - Math.abs(G[i][0] + G[i][2] / 2 - (x + w / 2)) / G[i][2]);
-    const k = `scale(${(1 + .36 * g * near).toFixed(3)})`, c = ink.children[i];
+    const k = `scale(${(1 + .26 * g * near).toFixed(3)})`, c = ink.children[i];
     Object.assign(c.style, {left: G[i][0] + 'px', top: G[i][1] + 'px', width: G[i][2] + 'px', height: G[i][3] + 'px'});
     b.querySelector('.ico').style.transform = c.firstChild.style.transform = k;
   });
@@ -881,12 +885,18 @@ function lgPaint(){
 function lgStart(){ if (!lg.raf) { lg.last = performance.now(); lg.raf = requestAnimationFrame(lgFrame); } }
 function lgFrame(now){
   const dt = Math.min(.032, (now - lg.last) / 1000); lg.last = now;
-  const ts = lg.lift || (lg.hold = Math.abs(lg.tx - lg.x) > 14 && (lg.tx - lg.x) * lg.vx >= 0 ? .09 : (lg.hold || 0) - dt) > 0 ? LIFT : 1, stretch = lg.drag ? Math.min(.018, Math.abs(lg.vx) / 7000) : 0;
+  const ts = lg.lift || (lg.hold = Math.abs(lg.tx - lg.x) > 14 && (lg.tx - lg.x) * lg.vx >= 0 ? .12 : (lg.hold || 0) - dt) > 0 ? LIFT : 1, stretch = lg.drag ? Math.min(.018, Math.abs(lg.vx) / 7000) : 0;
   const kxT = 1 + (lg.lift ? .008 : 0) + stretch, kyT = 1 + (lg.lift ? .005 : 0) - stretch * .3;
-  [lg.x, lg.vx] = spring(lg.x, lg.vx, lg.tx, lg.drag ? 600 : 230, lg.drag ? 36 : 18, dt);
-  [lg.q, lg.vq] = spring(lg.q, lg.vq, Math.min(.2, Math.abs(lg.vx) / 3200), 420, 24, dt);
+  if (lg.drag) { [lg.x, lg.vx] = spring(lg.x, lg.vx, lg.tx, 500, 45, dt); lg.to = null; }
+  else {
+    if (lg.to !== lg.tx) { lg.from = lg.x; lg.to = lg.tx; lg.t = 0; lg.dur = clamp(.4 + Math.abs(lg.tx - lg.x) / 900, .45, .7); }
+    lg.t = Math.min(1, lg.t + dt / lg.dur);
+    const nx = lg.from + (lg.to - lg.from) * (.5 - .5 * Math.cos(Math.PI * lg.t));
+    lg.vx = (nx - lg.x) / dt; lg.x = nx;
+  }
+  [lg.q, lg.vq] = spring(lg.q, lg.vq, Math.min(.1, Math.abs(lg.vx) / 4000), 260, 32, dt);
   [lg.w, lg.vw] = spring(lg.w, lg.vw, lg.tw, 300, 32, dt);
-  [lg.s, lg.vs] = spring(lg.s, lg.vs, ts, 420, ts > 1 ? 27 : 13, dt);
+  [lg.s, lg.vs] = spring(lg.s, lg.vs, ts, ts > 1 ? 260 : 190, ts > 1 ? 29 : 21, dt);
   [lg.kx, lg.vkx] = spring(lg.kx, lg.vkx, kxT, 190, 19, dt);
   [lg.ky, lg.vky] = spring(lg.ky, lg.vky, kyT, 190, 19, dt);
   const max = maxX(lg.w);
@@ -916,13 +926,13 @@ function mnLayout(){   // measure pill, sheet (stage 1) and the extra height sta
   const dr = $('#account-drawer'), more = dr.querySelector('.dr-more'), ex = nav.classList.contains('expanded');
   renderPv();
   const wasOpen = more.classList.contains('open'), keep = more.style.height;
-  const H = ex ? nav.offsetHeight : 0, W = ex ? nav.offsetWidth : Math.min((innerWidth - 28) / navK, 364);
+  const H = ex ? nav.offsetHeight : 0, W = ex ? nav.offsetWidth : Math.min((innerWidth - 16) / navK, 424);
   dr.style.width = (W - 30) + 'px';
   more.style.height = 'auto'; const ext = more.offsetHeight;   // natural height of the stage-2 content
   more.style.height = '0px'; const dh = dr.offsetHeight;       // sheet height without it
   more.style.height = keep;
   mn.pill = measurePill();
-  mn.big = {w: W, h: ex ? H - (wasOpen ? ext : 0) : dh + 26 + 10 + 64 + 14 + 2};   // 64 = open inner bar height
+  mn.big = {w: W, h: ex ? H - (wasOpen ? ext : 0) : dh + 26 + 10 + 59 + 11 + 2};   // 64 = open inner bar height
   mn.d1 = Math.max(1, mn.big.h - mn.pill.h); mn.d2 = Math.max(1, ext);
 }
 function mnPaint(){
@@ -940,11 +950,11 @@ function mnPaint(){
   nav.style.setProperty('--lock', Math.min(1, k * 3));   // how much the inner bar cancels the sheet's stretch
   const shut = k === 0 && !expandedMenu;
   Object.assign(nav.style, shut ? {width: '', height: '', borderRadius: ''}
-    : {width: (mn.pill.w + (mn.big.w - mn.pill.w) * k) + 'px', height: (mn.pill.h + pos) + 'px', borderRadius: (39 - k) + 'px'});
+    : {width: (mn.pill.w + (mn.big.w - mn.pill.w) * k) + 'px', height: (mn.pill.h + pos) + 'px', borderRadius: (39 + 5 * k) + 'px'});
   const st = clamp(Math.abs(mn.v) / 1500 * .004, 0, .004);
   mn.sx = 1 - st * .18; mn.sy = 1 + st;
   const on = navItems().find(b => b.dataset.tab === tab);
-  if (on?.offsetWidth && !lg.drag && mn.p > .001 && mn.p < 1.999) { lg.w = lg.tw = on.offsetWidth + 14; lg.x = lg.tx = clamp(bx(on) - 7, 0, maxX(lg.w)); lg.vx = lg.vw = 0; }
+  if (on?.offsetWidth && !lg.drag && mn.p > .001 && mn.p < 1.999) { lg.w = lg.tw = on.offsetWidth + 18; lg.x = lg.tx = clamp(bx(on) - 9, 0, maxX(lg.w)); lg.vx = lg.vw = 0; }
   lgPaint(); syncComposer();   // content above the bar rides up with it every frame
 }
 function mnTo(target, v = 0){   // animate to a snap point (0, 1 or 2); v = release velocity in px/s, up is positive

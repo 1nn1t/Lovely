@@ -175,28 +175,6 @@ body.nonav #nav{display:none}
   #nav::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
     background:radial-gradient(70px 48px at var(--lx,50%) 50%,rgba(255,255,255,calc(.25 * (1 - var(--p,0)))),transparent 70%),
       radial-gradient(120% 70% at 18% 0%,rgba(255,255,255,calc(var(--p,0) * .16)),transparent 70%),rgba(255,255,255,calc(var(--p,0) * .05))}
-  /* The selected tab uses native backdrop glass with subtle color-split refraction cues. */
-  #nav .glass-indicator{display:block;position:absolute;z-index:1;left:0;top:50%;height:49px;width:84px;border-radius:999px;pointer-events:none;will-change:transform,width,height;
-    background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.05) 48%,rgba(0,0,0,.12)),
-      linear-gradient(rgba(0,0,0,var(--glass-shade,.09)),rgba(0,0,0,var(--glass-shade,.09))),
-      color-mix(in srgb,var(--glass-base) 92%,var(--accent) 8%);
-    -webkit-backdrop-filter:blur(calc(var(--glass-blur,20px) * .45)) saturate(190%) brightness(1.12);
-    backdrop-filter:blur(calc(var(--glass-blur,20px) * .45)) saturate(190%) brightness(1.12);
-    border:1px solid rgba(255,255,255,.25);
-    box-shadow:none;
-    transition:background .22s,border-color .22s}
-  #nav .glass-indicator::after{content:"";position:absolute;inset:0;border-radius:inherit;opacity:.72;transition:opacity .22s ease;
-    background:radial-gradient(24px 18px at 12% 18%,rgba(255,255,255,.28),transparent 76%),
-      radial-gradient(26px 18px at 88% 82%,rgba(255,255,255,.16),transparent 76%),
-      linear-gradient(105deg,rgba(255,110,180,.12),transparent 18% 78%,rgba(120,210,255,.14)),
-      linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.025) 48%,rgba(0,0,0,.09))}
-  #nav .glass-indicator::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
-    background:linear-gradient(135deg,#ffffffe0,#ffffff20 38%,#ffffff0a 68%,#ffffffb8);
-    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
-    mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
-  #nav.lifted .glass-indicator{border-color:rgba(255,255,255,.42);box-shadow:none}
-  #nav.lifted .glass-indicator::after{opacity:1}
-
   /* iOS scroll-edge effect: content softly blurs out under the bar and the status bar */
   body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(env(safe-area-inset-bottom) + var(--nav-h,76px) + 34px);pointer-events:none;z-index:3;-webkit-backdrop-filter:blur(calc(var(--glass-blur,20px) * .5));backdrop-filter:blur(calc(var(--glass-blur,20px) * .5));
     -webkit-mask:linear-gradient(to top,#000 25%,transparent);mask:linear-gradient(to top,#000 25%,transparent);background:linear-gradient(to top,color-mix(in srgb,var(--bg) 55%,transparent),transparent)}
@@ -613,7 +591,49 @@ body.nonav #nav{display:none}
 .mapkit-status{font:10px ui-monospace,monospace;opacity:.65}
 @media(max-width:520px){.gta-stats{gap:6px}.gta-stat{padding:9px 7px}.gta-stat b{font-size:18px}.gta-stat span{font-size:8px}.gta-map-tools{align-items:flex-start}.gta-map-tools .map-toolbar{width:100%}.gta-map-tools .map-toolbar button{flex:1}.map-canvas{height:52vh;min-height:340px}}
 
-</style></head>
+</style>
+<style id="drawer-glass-v2">
+@media(max-width:767px){
+/* lens: flat tinted pill at rest (--g 0), clear glass while held or travelling (--g 1) */
+#nav .glass-indicator{display:block;position:absolute;z-index:1;left:0;top:50%;height:49px;width:84px;border-radius:999px;pointer-events:none;will-change:transform,width,height;
+  background:color-mix(in srgb,color-mix(in srgb,var(--accent) 12%,rgba(0,0,0,.34)) calc((1 - var(--g,0)) * 100%),rgba(255,255,255,.07));
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,calc(var(--g,0) * .34)),inset 0 0 14px rgba(255,255,255,calc(var(--g,0) * .2)),0 6px 18px rgba(0,0,0,calc(var(--g,0) * .22));
+  -webkit-backdrop-filter:brightness(calc(1 + var(--g,0) * .18)) saturate(calc(1 + var(--g,0) * .6));backdrop-filter:brightness(calc(1 + var(--g,0) * .18)) saturate(calc(1 + var(--g,0) * .6))}
+#nav .glass-indicator::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;opacity:var(--g,0);
+  background:conic-gradient(from 200deg,#fff0,#ff9ad5b0,#ffe9a0c0,#fff,#8ff3ffc0,#a7a0ffb0,#fff0 38%,#fff0 50%,#8ff3ff90,#fff,#ffd59ab0,#ff9ad590,#fff0 88%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
+/* accent copy of the icons, visible only inside the lens */
+#lens-ink{position:absolute;inset:0;z-index:3;pointer-events:none;color:var(--accent)}
+#lens-ink>span{position:absolute;display:flex;align-items:center;justify-content:center}
+#lens-ink .ico{width:27px;height:27px;stroke-width:2}
+#nav .ni,#nav .ni.on,#nav .ni.hot,#nav.is-dragging .ni.on{color:var(--ink);opacity:1;transition:none}
+#nav .ni .ico,#nav .ni.on .ico,#nav .ni.hot .ico{transition:none;transform:none}
+
+/* sheet material, rim, grabber */
+#nav.expanded{border-radius:44px;width:min(calc((100vw - 16px) * var(--nav-scale-inverse,1)),424px)}
+#nav #nav-css-material{background:color-mix(in srgb,var(--accent) calc(var(--p,0) * 14%),rgba(18,18,24,calc(.2 + var(--p,0) * .22)));
+  -webkit-backdrop-filter:blur(calc(var(--glass-blur,20px) + var(--p,0) * 26px)) saturate(190%);backdrop-filter:blur(calc(var(--glass-blur,20px) + var(--p,0) * 26px)) saturate(190%)}
+#nav::before{background:linear-gradient(180deg,#ffffff6b,#ffffff17 22%,#ffffff12 78%,#ffffff45)}
+#nav::after{opacity:1;background:radial-gradient(75% 190px at 56% 0,color-mix(in srgb,color-mix(in srgb,var(--accent) 70%,#fff) calc(var(--bloom,0) * 55%),transparent),transparent)}
+#nav-handle::before{top:7px;width:58px;height:4px;background:color-mix(in srgb,var(--accent) 35%,rgba(255,255,255,.55))}
+
+/* sheet content: header band + hairline-separated rows */
+#account-drawer{gap:0;opacity:clamp(0,calc(var(--p,0) * 2.4 - .35),1);filter:blur(max(0px,calc((.7 - var(--p,0)) * 7px)))}
+#account-drawer .dr-head{display:flex;align-items:center;justify-content:space-between;margin:-26px -14px 4px;padding:20px 18px 12px 24px;background:rgba(255,255,255,.055);border-bottom:.5px solid rgba(255,255,255,.14)}
+#account-drawer .dr-head h2{margin:0;font-size:28px;font-weight:800;letter-spacing:-.01em}
+#account-drawer #drawer-close{width:42px;height:42px;flex:none;padding:0;border-radius:50%;font-size:18px;background:color-mix(in srgb,var(--accent) 24%,rgba(255,255,255,.06));border:.5px solid #ffffff38}
+#account-drawer .dr-line{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:62px;margin:0;font-size:15px;font-weight:700;border-bottom:.5px solid rgba(255,255,255,.14)}
+#account-drawer .dr-line .dav{margin:0;line-height:0}
+#account-drawer .dr-line input{width:58%;margin:0;background:none;border:0;box-shadow:none;text-align:right;font-size:16px}
+#account-drawer .dr-line input[type=color]{width:42px;height:42px;padding:0}
+#account-drawer input[type=color]::-webkit-color-swatch-wrapper{padding:4px}
+#account-drawer input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
+#account-drawer #drawer-change-avatar{margin:0;padding:8px 14px;font-size:13px;border-radius:999px}
+#account-drawer>.row{margin-top:14px}
+#account-drawer #drawer-save{padding:12px;border-radius:999px;font-size:15px}
+}
+</style>
+</head>
 <body class="nonav"><div id="bg"></div><div id="toast"></div><nav id="nav"></nav><main id="app"></main>
 <div id="maintenance-screen" role="status" aria-live="polite">
   <section class="maintenance-card">
@@ -851,16 +871,32 @@ function lgSync(){
 function setLift(v){ lg.lift = v; nav.classList.toggle('lifted', v); lgStart(); }
 function lgPaint(){
   const el = $('#lens'); if (!el) return;
-  const st = Math.min(.22, Math.abs(lg.vx) / 2600), W = $('#nav-row').clientWidth;
-  const w = Math.min(W, lg.w * lg.s * (1 + st)), h = clamp(49 * lg.s * (1 - st * .6), 0, Math.max(0, $('#nav-row').clientHeight - 6));
+  const row = $('#nav-row'), W = row.clientWidth, g = clamp((lg.s - 1) / (LIFT - 1), 0, 1);
+  const st = Math.min(.18, Math.abs(lg.vx) / 3200), p = clamp(mn.p, 0, 1);
+  const w = Math.min(W + 8, (lg.w + 22 * g) * (1 + st)), h = Math.min((49 + 5 * p + 13 * g) * (1 - st * .45), row.clientHeight + 4);
+  const x = clamp(lg.x + (lg.w - w) / 2, -4, W - w + 4), H = row.clientHeight;
   setMotion();
-  nav.style.setProperty('--lx', (lg.x + lg.w / 2 + $('#nav-row').offsetLeft) + 'px');
-  Object.assign(el.style, {transform: `translate3d(${clamp(lg.x + (lg.w - w) / 2, 0, W - w)}px,-50%,0)`, width: w + 'px', height: h + 'px'});
+  nav.style.setProperty('--lx', (x + w / 2 + row.offsetLeft) + 'px');
+  el.style.setProperty('--g', g.toFixed(3));
+  Object.assign(el.style, {transform: `translate3d(${x}px,-50%,0)`, width: w + 'px', height: h + 'px'});
+  let ink = $('#lens-ink');
+  if (!ink) {
+    ink = document.createElement('div'); ink.id = 'lens-ink'; ink.setAttribute('aria-hidden', 'true');
+    navItems().forEach(b => { const c = document.createElement('span'); c.append(b.querySelector('.ico').cloneNode(true)); ink.append(c); });
+    row.append(ink);
+  }
+  navItems().forEach((b, i) => {   // icons swell as the glass passes over them; both copies move together
+    const near = Math.max(0, 1 - Math.abs(b.offsetLeft + b.offsetWidth / 2 - (x + w / 2)) / b.offsetWidth);
+    const k = `scale(${(1 + .2 * g * near).toFixed(3)})`, c = ink.children[i];
+    Object.assign(c.style, {left: b.offsetLeft + 'px', top: b.offsetTop + 'px', width: b.offsetWidth + 'px', height: b.offsetHeight + 'px'});
+    b.querySelector('.ico').style.transform = c.firstChild.style.transform = k;
+  });
+  ink.style.clipPath = `inset(${(H - h) / 2}px ${W - x - w}px ${(H - h) / 2}px ${x}px round ${h / 2}px)`;
 }
 function lgStart(){ if (!lg.raf) { lg.last = performance.now(); lg.raf = requestAnimationFrame(lgFrame); } }
 function lgFrame(now){
   const dt = Math.min(.032, (now - lg.last) / 1000); lg.last = now;
-  const ts = lg.lift ? LIFT : 1, stretch = lg.drag ? Math.min(.018, Math.abs(lg.vx) / 7000) : 0;
+  const ts = lg.lift || Math.abs(lg.tx - lg.x) > 6 ? LIFT : 1, stretch = lg.drag ? Math.min(.018, Math.abs(lg.vx) / 7000) : 0;
   const kxT = 1 + (lg.lift ? .008 : 0) + stretch, kyT = 1 + (lg.lift ? .005 : 0) - stretch * .3;
   [lg.x, lg.vx] = spring(lg.x, lg.vx, lg.tx, lg.drag ? 900 : 300, lg.drag ? 54 : 32, dt);
   [lg.w, lg.vw] = spring(lg.w, lg.vw, lg.tw, 300, 32, dt);
@@ -883,7 +919,7 @@ const mn = {p: 0, v: 0, sx: 1, sy: 1, target: 0, raf: 0, pill: {w: 0, h: 0}, big
    the sheet tracks the finger 1:1 through both stages, and every release/animation feels the same speed. */
 const posOf = p => p <= 1 ? Math.max(0, p) * mn.d1 : mn.d1 + (p - 1) * mn.d2;
 const pOf = y => y <= mn.d1 ? Math.max(0, y) / mn.d1 : 1 + (y - mn.d1) / mn.d2;
-const MN_K = 230, MN_C = 2 * Math.sqrt(MN_K);   // critically damped: glides into place, never overshoots
+const MN_K = 360, MN_C = 2 * Math.sqrt(MN_K);   // critically damped: glides into place, never overshoots
 function measurePill(){
   const {width: w, height: h} = nav.style, ex = nav.classList.contains('expanded'), pp = nav.style.getPropertyValue('--p');
   nav.classList.remove('expanded'); nav.style.width = nav.style.height = ''; nav.style.setProperty('--p', '0');
@@ -895,7 +931,7 @@ function mnLayout(){   // measure pill, sheet (stage 1) and the extra height sta
   const dr = $('#account-drawer'), more = dr.querySelector('.dr-more'), ex = nav.classList.contains('expanded');
   renderPv();
   const wasOpen = more.classList.contains('open'), keep = more.style.height;
-  const H = ex ? nav.offsetHeight : 0, W = ex ? nav.offsetWidth : Math.min((innerWidth - 28) / navK, 364);
+  const H = ex ? nav.offsetHeight : 0, W = ex ? nav.offsetWidth : Math.min((innerWidth - 16) / navK, 424);
   dr.style.width = (W - 30) + 'px';
   more.style.height = 'auto'; const ext = more.offsetHeight;   // natural height of the stage-2 content
   more.style.height = '0px'; const dh = dr.offsetHeight;       // sheet height without it
@@ -919,10 +955,13 @@ function mnPaint(){
   nav.style.setProperty('--lock', Math.min(1, k * 3));   // how much the inner bar cancels the sheet's stretch
   const shut = k === 0 && !expandedMenu;
   Object.assign(nav.style, shut ? {width: '', height: '', borderRadius: ''}
-    : {width: (mn.pill.w + (mn.big.w - mn.pill.w) * k) + 'px', height: (mn.pill.h + pos) + 'px', borderRadius: (39 - k) + 'px'});
+    : {width: (mn.pill.w + (mn.big.w - mn.pill.w) * k) + 'px', height: (mn.pill.h + pos) + 'px', borderRadius: (39 + 5 * k) + 'px'});
   const st = clamp(Math.abs(mn.v) / 1500 * .004, 0, .004);
   mn.sx = 1 - st * .18; mn.sy = 1 + st;
-  setMotion(); syncComposer();   // content above the bar rides up with it every frame
+  nav.style.setProperty('--bloom', Math.min(1, Math.abs(mn.v) / 900).toFixed(3));
+  const on = navItems().find(b => b.dataset.tab === tab);
+  if (on?.offsetWidth && !lg.drag) { lg.w = lg.tw = on.offsetWidth + 14; lg.x = lg.tx = clamp(bx(on) - 7, 0, maxX(lg.w)); lg.vx = lg.vw = 0; }
+  lgPaint(); syncComposer();   // content above the bar rides up with it every frame
 }
 function mnTo(target, v = 0){   // animate to a snap point (0, 1 or 2); v = release velocity in px/s, up is positive
   cancelAnimationFrame(mn.raf); mn.target = target;
@@ -1011,18 +1050,17 @@ function fillDrawer(keepName){
   const prev = keepName ? $('#drawer-name')?.value : null, prevBc = keepName ? $('#drawer-border-color')?.value : null;
   const m = people[me] || {}, url = m.avatar_url && urlCache[m.avatar_url], bc = m.border_color || '#e0457b', hasBn = !!m.theme?.banner?.path;
   $('#account-drawer').innerHTML = `
-    <div class="dav" style="--bc:${bc}"><div class="av">${url ? `<img src="${url}">` : 'ðŸ‘¤'}</div>
-      <div><button class="ghost" id="drawer-change-avatar">Change Picture</button></div>
-      <input id="drawer-avatar-file" type="file" accept="image/*" hidden></div>
-    <label>Display Name<input id="drawer-name" value="${esc(m.name)}"></label>
-    <label>Profile Border Color<input id="drawer-border-color" type="color" value="${bc}"></label>
+    <div class="dr-head"><h2>Account</h2><button class="ghost" id="drawer-close" type="button" aria-label="Close">&#10005;</button></div>
+    <div class="dr-line"><div class="dav" style="--bc:${bc}"><div class="av">${url ? `<img src="${url}">` : '&#128100;'}</div></div><button class="ghost" id="drawer-change-avatar" type="button">Change Picture</button><input id="drawer-avatar-file" type="file" accept="image/*" hidden></div>
+    <label class="dr-line">Display Name<input id="drawer-name" value="${esc(m.name)}"></label>
+    <label class="dr-line">Border Color<input id="drawer-border-color" type="color" value="${bc}"></label>
     <div class="dr-more${drawerStage === 2 ? ' open' : ''}"><div><div class="dr-pv-wrap">
       <div class="pv-seg"><button class="ghost on" type="button" data-pv="home">Home</button><button class="ghost" type="button" data-pv="msg">Messages</button></div>
       <div id="drawer-pv" class="pv-stage"></div>
       <div class="row"><button class="ghost" id="drawer-banner" type="button">${hasBn ? 'Change banner' : 'Add banner'}</button>${hasBn ? '<button class="ghost" id="drawer-banner-x" type="button">Remove</button>' : ''}</div>
       <input id="drawer-banner-file" type="file" accept="image/*" hidden>
       <p class="foot">This is how ${esc(dispName(partner()))} sees you.</p></div></div></div>
-    <div class="row"><button id="drawer-save">Save</button><button class="ghost" id="drawer-close">Close</button></div>`;
+    <div class="row"><button id="drawer-save">Save</button></div>`;
   if (prev != null) $('#drawer-name').value = prev;
   if (prevBc) $('#drawer-border-color').value = prevBc;
   const dr = $('#account-drawer'); dr.classList.toggle('stage2', drawerStage === 2);

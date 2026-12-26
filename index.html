@@ -597,8 +597,7 @@ body.nonav #nav{display:none}
 /* lens: flat tinted pill at rest (--g 0), clear glass while held or travelling (--g 1) */
 #nav .glass-indicator{display:block;position:absolute;z-index:1;left:0;top:50%;height:49px;width:84px;border-radius:999px;pointer-events:none;will-change:transform,width,height;
   background:color-mix(in srgb,color-mix(in srgb,var(--accent) 12%,rgba(0,0,0,.34)) calc((1 - var(--g,0)) * 100%),rgba(255,255,255,.07));
-  box-shadow:inset 0 0 0 .5px rgba(255,255,255,calc(var(--g,0) * .34)),inset 0 0 14px rgba(255,255,255,calc(var(--g,0) * .2)),0 6px 18px rgba(0,0,0,calc(var(--g,0) * .22));
-  -webkit-backdrop-filter:brightness(calc(1 + var(--g,0) * .18)) saturate(calc(1 + var(--g,0) * .6));backdrop-filter:brightness(calc(1 + var(--g,0) * .18)) saturate(calc(1 + var(--g,0) * .6))}
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,calc(var(--g,0) * .34)),inset 0 0 14px rgba(255,255,255,calc(var(--g,0) * .2)),0 6px 18px rgba(0,0,0,calc(var(--g,0) * .22))}
 #nav .glass-indicator::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;opacity:var(--g,0);
   background:conic-gradient(from 200deg,#fff0,#ff9ad5b0,#ffe9a0c0,#fff,#8ff3ffc0,#a7a0ffb0,#fff0 38%,#fff0 50%,#8ff3ff90,#fff,#ffd59ab0,#ff9ad590,#fff0 88%);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
@@ -608,29 +607,8 @@ body.nonav #nav{display:none}
 #lens-ink .ico{width:27px;height:27px;stroke-width:2}
 #nav .ni,#nav .ni.on,#nav .ni.hot,#nav.is-dragging .ni.on{color:var(--ink);opacity:1;transition:none}
 #nav .ni .ico,#nav .ni.on .ico,#nav .ni.hot .ico{transition:none;transform:none}
-
-/* sheet material, rim, grabber */
-#nav.expanded{border-radius:44px;width:min(calc((100vw - 16px) * var(--nav-scale-inverse,1)),424px)}
-#nav #nav-css-material{background:color-mix(in srgb,var(--accent) calc(var(--p,0) * 14%),rgba(18,18,24,calc(.2 + var(--p,0) * .22)));
-  -webkit-backdrop-filter:blur(calc(var(--glass-blur,20px) + var(--p,0) * 26px)) saturate(190%);backdrop-filter:blur(calc(var(--glass-blur,20px) + var(--p,0) * 26px)) saturate(190%)}
-#nav::before{background:linear-gradient(180deg,#ffffff6b,#ffffff17 22%,#ffffff12 78%,#ffffff45)}
-#nav::after{opacity:1;background:radial-gradient(75% 190px at 56% 0,color-mix(in srgb,color-mix(in srgb,var(--accent) 70%,#fff) calc(var(--bloom,0) * 55%),transparent),transparent)}
-#nav-handle::before{top:7px;width:58px;height:4px;background:color-mix(in srgb,var(--accent) 35%,rgba(255,255,255,.55))}
-
-/* sheet content: header band + hairline-separated rows */
-#account-drawer{gap:0;opacity:clamp(0,calc(var(--p,0) * 2.4 - .35),1);filter:blur(max(0px,calc((.7 - var(--p,0)) * 7px)))}
-#account-drawer .dr-head{display:flex;align-items:center;justify-content:space-between;margin:-26px -14px 4px;padding:20px 18px 12px 24px;background:rgba(255,255,255,.055);border-bottom:.5px solid rgba(255,255,255,.14)}
-#account-drawer .dr-head h2{margin:0;font-size:28px;font-weight:800;letter-spacing:-.01em}
-#account-drawer #drawer-close{width:42px;height:42px;flex:none;padding:0;border-radius:50%;font-size:18px;background:color-mix(in srgb,var(--accent) 24%,rgba(255,255,255,.06));border:.5px solid #ffffff38}
-#account-drawer .dr-line{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:62px;margin:0;font-size:15px;font-weight:700;border-bottom:.5px solid rgba(255,255,255,.14)}
-#account-drawer .dr-line .dav{margin:0;line-height:0}
-#account-drawer .dr-line input{width:58%;margin:0;background:none;border:0;box-shadow:none;text-align:right;font-size:16px}
-#account-drawer .dr-line input[type=color]{width:42px;height:42px;padding:0}
-#account-drawer input[type=color]::-webkit-color-swatch-wrapper{padding:4px}
-#account-drawer input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
-#account-drawer #drawer-change-avatar{margin:0;padding:8px 14px;font-size:13px;border-radius:999px}
-#account-drawer>.row{margin-top:14px}
-#account-drawer #drawer-save{padding:12px;border-radius:999px;font-size:15px}
+#account-drawer{opacity:clamp(0,calc(var(--p,0) * 2.4 - .35),1);filter:blur(max(0px,calc((.7 - var(--p,0)) * 7px)))}
+#nav.expanded #account-drawer{opacity:1;filter:none}
 }
 </style>
 </head>
@@ -838,7 +816,7 @@ function login(){
 }
 
 /* ===== nav selector lens ===== */
-const lg = {x: 0, w: 0, s: 1, vx: 0, vw: 0, vs: 0, tx: 0, tw: 0, kx: 1, ky: 1, vkx: 0, vky: 0, lift: false, drag: false, raf: 0, last: 0, init: false};
+const lg = {x: 0, w: 0, s: 1, q: 0, vq: 0, vx: 0, vw: 0, vs: 0, tx: 0, tw: 0, kx: 1, ky: 1, vkx: 0, vky: 0, lift: false, drag: false, raf: 0, last: 0, init: false};
 const LIFT = 1.08;
 const glassTintAlpha = () => .02 + .14 * tintT;
 let bgGeneration = 0;
@@ -872,11 +850,12 @@ function setLift(v){ lg.lift = v; nav.classList.toggle('lifted', v); lgStart(); 
 function lgPaint(){
   const el = $('#lens'); if (!el) return;
   const row = $('#nav-row'), W = row.clientWidth, g = clamp((lg.s - 1) / (LIFT - 1), 0, 1);
-  const st = Math.min(.18, Math.abs(lg.vx) / 3200), p = clamp(mn.p, 0, 1);
-  const w = Math.min(W + 8, (lg.w + 22 * g) * (1 + st)), h = Math.min((49 + 5 * p + 13 * g) * (1 - st * .45), row.clientHeight + 4);
-  const x = clamp(lg.x + (lg.w - w) / 2, -4, W - w + 4), H = row.clientHeight;
+  const st = clamp(lg.q, -.09, .22), p = clamp(mn.p, 0, 1);
+  const w = Math.min(W + 8, (lg.w + 22 * g) * (1 + st)), h = Math.min((49 + 5 * p + 13 * g) * (1 - st * .6), row.clientHeight + 4);
+  const x = clamp(lg.x + (lg.w - w) / 2, -4, W - w + 4), H = row.clientHeight, L = row.offsetLeft;
+  const G = navItems().map(b => [b.offsetLeft, b.offsetTop, b.offsetWidth, b.offsetHeight]);
   setMotion();
-  nav.style.setProperty('--lx', (x + w / 2 + row.offsetLeft) + 'px');
+  nav.style.setProperty('--lx', (x + w / 2 + L) + 'px');
   el.style.setProperty('--g', g.toFixed(3));
   Object.assign(el.style, {transform: `translate3d(${x}px,-50%,0)`, width: w + 'px', height: h + 'px'});
   let ink = $('#lens-ink');
@@ -886,9 +865,9 @@ function lgPaint(){
     row.append(ink);
   }
   navItems().forEach((b, i) => {   // icons swell as the glass passes over them; both copies move together
-    const near = Math.max(0, 1 - Math.abs(b.offsetLeft + b.offsetWidth / 2 - (x + w / 2)) / b.offsetWidth);
+    const near = Math.max(0, 1 - Math.abs(G[i][0] + G[i][2] / 2 - (x + w / 2)) / G[i][2]);
     const k = `scale(${(1 + .2 * g * near).toFixed(3)})`, c = ink.children[i];
-    Object.assign(c.style, {left: b.offsetLeft + 'px', top: b.offsetTop + 'px', width: b.offsetWidth + 'px', height: b.offsetHeight + 'px'});
+    Object.assign(c.style, {left: G[i][0] + 'px', top: G[i][1] + 'px', width: G[i][2] + 'px', height: G[i][3] + 'px'});
     b.querySelector('.ico').style.transform = c.firstChild.style.transform = k;
   });
   ink.style.clipPath = `inset(${(H - h) / 2}px ${W - x - w}px ${(H - h) / 2}px ${x}px round ${h / 2}px)`;
@@ -898,7 +877,8 @@ function lgFrame(now){
   const dt = Math.min(.032, (now - lg.last) / 1000); lg.last = now;
   const ts = lg.lift || Math.abs(lg.tx - lg.x) > 6 ? LIFT : 1, stretch = lg.drag ? Math.min(.018, Math.abs(lg.vx) / 7000) : 0;
   const kxT = 1 + (lg.lift ? .008 : 0) + stretch, kyT = 1 + (lg.lift ? .005 : 0) - stretch * .3;
-  [lg.x, lg.vx] = spring(lg.x, lg.vx, lg.tx, lg.drag ? 900 : 300, lg.drag ? 54 : 32, dt);
+  [lg.x, lg.vx] = spring(lg.x, lg.vx, lg.tx, lg.drag ? 650 : 260, lg.drag ? 40 : 25, dt);
+  [lg.q, lg.vq] = spring(lg.q, lg.vq, Math.min(.22, Math.abs(lg.vx) / 2600), 420, 17, dt);
   [lg.w, lg.vw] = spring(lg.w, lg.vw, lg.tw, 300, 32, dt);
   [lg.s, lg.vs] = spring(lg.s, lg.vs, ts, 380, 28, dt);
   [lg.kx, lg.vkx] = spring(lg.kx, lg.vkx, kxT, 190, 19, dt);
@@ -907,8 +887,8 @@ function lgFrame(now){
   lg.x = clamp(lg.x, 0, max); lg.tx = clamp(lg.tx, 0, max);
   if ((lg.x === 0 && lg.vx < 0) || (lg.x === max && lg.vx > 0)) lg.vx = 0;
   const rest = [[lg.x, lg.tx, .1], [lg.vx, 0, .5], [lg.w, lg.tw, .1], [lg.vw, 0, .5], [lg.s, ts, .002], [lg.vs, 0, .01],
-    [lg.kx, kxT, .0005], [lg.ky, kyT, .0005], [lg.vkx, 0, .002], [lg.vky, 0, .002]].every(([a, b, e]) => Math.abs(a - b) < e);
-  if (rest && !lg.drag) { Object.assign(lg, {x: lg.tx, w: lg.tw, s: ts, kx: kxT, ky: kyT, vx: 0, vw: 0, vs: 0, vkx: 0, vky: 0, raf: 0}); return lgPaint(); }
+    [lg.kx, kxT, .0005], [lg.ky, kyT, .0005], [lg.vkx, 0, .002], [lg.vky, 0, .002], [lg.q, 0, .003], [lg.vq, 0, .03]].every(([a, b, e]) => Math.abs(a - b) < e);
+  if (rest && !lg.drag) { Object.assign(lg, {x: lg.tx, w: lg.tw, s: ts, kx: kxT, ky: kyT, vx: 0, vw: 0, vs: 0, vkx: 0, vky: 0, q: 0, vq: 0, raf: 0}); return lgPaint(); }
   lgPaint(); lg.raf = requestAnimationFrame(lgFrame);
 }
 
@@ -931,7 +911,7 @@ function mnLayout(){   // measure pill, sheet (stage 1) and the extra height sta
   const dr = $('#account-drawer'), more = dr.querySelector('.dr-more'), ex = nav.classList.contains('expanded');
   renderPv();
   const wasOpen = more.classList.contains('open'), keep = more.style.height;
-  const H = ex ? nav.offsetHeight : 0, W = ex ? nav.offsetWidth : Math.min((innerWidth - 16) / navK, 424);
+  const H = ex ? nav.offsetHeight : 0, W = ex ? nav.offsetWidth : Math.min((innerWidth - 28) / navK, 364);
   dr.style.width = (W - 30) + 'px';
   more.style.height = 'auto'; const ext = more.offsetHeight;   // natural height of the stage-2 content
   more.style.height = '0px'; const dh = dr.offsetHeight;       // sheet height without it
@@ -955,12 +935,11 @@ function mnPaint(){
   nav.style.setProperty('--lock', Math.min(1, k * 3));   // how much the inner bar cancels the sheet's stretch
   const shut = k === 0 && !expandedMenu;
   Object.assign(nav.style, shut ? {width: '', height: '', borderRadius: ''}
-    : {width: (mn.pill.w + (mn.big.w - mn.pill.w) * k) + 'px', height: (mn.pill.h + pos) + 'px', borderRadius: (39 + 5 * k) + 'px'});
+    : {width: (mn.pill.w + (mn.big.w - mn.pill.w) * k) + 'px', height: (mn.pill.h + pos) + 'px', borderRadius: (39 - k) + 'px'});
   const st = clamp(Math.abs(mn.v) / 1500 * .004, 0, .004);
   mn.sx = 1 - st * .18; mn.sy = 1 + st;
-  nav.style.setProperty('--bloom', Math.min(1, Math.abs(mn.v) / 900).toFixed(3));
   const on = navItems().find(b => b.dataset.tab === tab);
-  if (on?.offsetWidth && !lg.drag) { lg.w = lg.tw = on.offsetWidth + 14; lg.x = lg.tx = clamp(bx(on) - 7, 0, maxX(lg.w)); lg.vx = lg.vw = 0; }
+  if (on?.offsetWidth && !lg.drag && mn.p > .001 && mn.p < 1.999) { lg.w = lg.tw = on.offsetWidth + 14; lg.x = lg.tx = clamp(bx(on) - 7, 0, maxX(lg.w)); lg.vx = lg.vw = 0; }
   lgPaint(); syncComposer();   // content above the bar rides up with it every frame
 }
 function mnTo(target, v = 0){   // animate to a snap point (0, 1 or 2); v = release velocity in px/s, up is positive
@@ -1050,17 +1029,18 @@ function fillDrawer(keepName){
   const prev = keepName ? $('#drawer-name')?.value : null, prevBc = keepName ? $('#drawer-border-color')?.value : null;
   const m = people[me] || {}, url = m.avatar_url && urlCache[m.avatar_url], bc = m.border_color || '#e0457b', hasBn = !!m.theme?.banner?.path;
   $('#account-drawer').innerHTML = `
-    <div class="dr-head"><h2>Account</h2><button class="ghost" id="drawer-close" type="button" aria-label="Close">&#10005;</button></div>
-    <div class="dr-line"><div class="dav" style="--bc:${bc}"><div class="av">${url ? `<img src="${url}">` : '&#128100;'}</div></div><button class="ghost" id="drawer-change-avatar" type="button">Change Picture</button><input id="drawer-avatar-file" type="file" accept="image/*" hidden></div>
-    <label class="dr-line">Display Name<input id="drawer-name" value="${esc(m.name)}"></label>
-    <label class="dr-line">Border Color<input id="drawer-border-color" type="color" value="${bc}"></label>
+    <div class="dav" style="--bc:${bc}"><div class="av">${url ? `<img src="${url}">` : 'ðŸ‘¤'}</div>
+      <div><button class="ghost" id="drawer-change-avatar">Change Picture</button></div>
+      <input id="drawer-avatar-file" type="file" accept="image/*" hidden></div>
+    <label>Display Name<input id="drawer-name" value="${esc(m.name)}"></label>
+    <label>Profile Border Color<input id="drawer-border-color" type="color" value="${bc}"></label>
     <div class="dr-more${drawerStage === 2 ? ' open' : ''}"><div><div class="dr-pv-wrap">
       <div class="pv-seg"><button class="ghost on" type="button" data-pv="home">Home</button><button class="ghost" type="button" data-pv="msg">Messages</button></div>
       <div id="drawer-pv" class="pv-stage"></div>
       <div class="row"><button class="ghost" id="drawer-banner" type="button">${hasBn ? 'Change banner' : 'Add banner'}</button>${hasBn ? '<button class="ghost" id="drawer-banner-x" type="button">Remove</button>' : ''}</div>
       <input id="drawer-banner-file" type="file" accept="image/*" hidden>
       <p class="foot">This is how ${esc(dispName(partner()))} sees you.</p></div></div></div>
-    <div class="row"><button id="drawer-save">Save</button></div>`;
+    <div class="row"><button id="drawer-save">Save</button><button class="ghost" id="drawer-close">Close</button></div>`;
   if (prev != null) $('#drawer-name').value = prev;
   if (prevBc) $('#drawer-border-color').value = prevBc;
   const dr = $('#account-drawer'); dr.classList.toggle('stage2', drawerStage === 2);

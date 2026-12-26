@@ -628,20 +628,31 @@ body.nonav #nav{display:none}
 }
 </style>
 <style id="mission-cards">
-.quest-card[data-qid]{cursor:pointer;border-radius:22px!important;transition:background .25s,padding .3s cubic-bezier(.2,.8,.2,1)}
+/* same box in both states, so opening a mission never shifts its content */
+.quest-card[data-qid]{cursor:pointer;padding:0 12px!important;border-radius:2px 2px 20px 20px!important;transition:background .2s}
+.quest-card[data-qid] .quest-banner{margin:0 -12px}
 .quest-card[data-qid] .quest-body{display:none}
-.quest-card[data-qid] .quest-more{display:none}
-.quest-card[data-qid].open{background:rgba(255,255,255,.11)!important;padding:4px 12px 12px!important;cursor:default}
-.quest-card[data-qid].open .quest-banner{visibility:hidden}
-.quest-card[data-qid].open .quest-body{display:block;animation:quest-in .28s cubic-bezier(.2,.8,.2,1)}
+.quest-card[data-qid].open{background:rgba(255,255,255,.11)!important;cursor:default}
+.quest-card[data-qid].open .quest-body{display:block;padding-bottom:12px;animation:quest-in .2s}
 .quest-side{display:flex;flex-direction:column;align-items:flex-end;gap:8px;align-self:flex-start;flex:none}
-.quest-card[data-qid].open .quest-more{display:grid;place-items:center;width:30px;height:30px;padding:0;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font:800 11px/1 system-ui;box-shadow:none}
-.quest-card .quest-more::before,.quest-card .quest-actions button::before{display:none!important}
-.quest-card[data-qid] .quest-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-.quest-card[data-qid] .quest-actions button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:10px;border:0;border-radius:999px;background:rgba(0,0,0,.2);color:#fff;box-shadow:none;font:700 15px/1 -apple-system,system-ui,sans-serif;letter-spacing:0;text-transform:none}
-.quest-actions svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.quest-card .quest-more{display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;box-shadow:none;visibility:hidden}
+.quest-card.open .quest-more{visibility:visible}
+.quest-more svg{width:16px;height:16px}
+.quest-card .quest-more::before,.quest-card .quest-actions button::before,#ask button::before,#ask button::after{display:none!important}
+.quest-card[data-qid] .quest-actions{display:flex;gap:8px;margin-top:10px}
+.quest-card[data-qid] .quest-actions button{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:6px 14px;border:0;border-radius:999px;background:var(--accent);color:#fff;box-shadow:none;font:600 13px/1 -apple-system,system-ui,sans-serif;letter-spacing:0;text-transform:none}
+.quest-card[data-qid] .quest-actions button[data-route]{background:#0a84ff}
+.quest-actions svg,.quest-more svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.quest-actions svg{width:15px;height:15px}
 #account-drawer .nm-list{height:38dvh;max-height:38dvh}
-@keyframes quest-in{from{opacity:0;transform:translateY(-6px)}}
+#ask{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.35);animation:quest-in .18s}
+#ask>div{width:min(320px,100%);padding:22px 16px 16px;border-radius:34px;background:rgba(48,40,40,.66);-webkit-backdrop-filter:blur(30px) saturate(160%);backdrop-filter:blur(30px) saturate(160%);border:.5px solid #ffffff24;box-shadow:0 20px 60px #0006;color:#fff;font-family:-apple-system,system-ui,sans-serif;animation:ask-pop .25s cubic-bezier(.2,.9,.3,1.15)}
+#ask h3{margin:0 14px 8px;font:700 17px/1.3 -apple-system,system-ui,sans-serif;overflow-wrap:anywhere}
+#ask p{margin:0 14px 18px;font-size:15px;line-height:1.35;color:#ffffff8c}
+#ask button{display:block;width:100%;height:48px;margin-top:8px;padding:0;border:0;border-radius:999px;background:rgba(255,255,255,.15);box-shadow:none;color:#fff;font:600 17px -apple-system,system-ui,sans-serif}
+#ask button.del{color:#ff8585}
+@keyframes quest-in{from{opacity:0}}
+@keyframes ask-pop{from{opacity:0;transform:scale(1.12)}}
 </style>
 </head>
 <body class="nonav"><div id="bg"></div><div id="toast"></div><nav id="nav"></nav><main id="app"></main>
@@ -1044,7 +1055,7 @@ function closeMenu(){
   }
   expandedMenu = false; syncTabs(); mnTo(0, mn.v);   // mid-flight: reverse from wherever it is, keeping its speed
 }
-document.addEventListener('pointerdown', e => { if (expandedMenu && !e.target.closest('#nav')) closeMenu(); });
+document.addEventListener('pointerdown', e => { if (expandedMenu && !e.target.closest('#nav,#ask')) closeMenu(); });
 
 /* ===== nav: build, drawer, input ===== */
 function syncComposer(){
@@ -1387,7 +1398,7 @@ function questCard(q){
     <div class="quest-banner"></div>
     <div class="quest-head">${av ? `<img class="quest-avatar" src="${esc(av)}" alt="">` : '<div class="quest-avatar" style="display:grid;place-items:center">🎯</div>'}
       <div style="min-width:0;flex:1"><div class="quest-title">${esc(q.title)}</div><div class="quest-appreciation"><span class="heart">＋♥</span><span>${esc(owner.name || 'Someone')} will appreciate this</span></div><div class="quest-meta">${esc(owner.name || 'Unknown operative')} · ${new Date(q.created_at).toLocaleString()}</div></div>
-      <div class="quest-side">${mine ? `<button type="button" class="quest-more" data-mission-delete="${esc(q.id)}" aria-label="Delete mission">&#8226;&#8226;&#8226;</button>` : ''}<span class="quest-status ${done?'done':''}">${done?'✓ Cleared':'● Active'}</span></div>
+      <div class="quest-side"><span class="quest-status ${done?'done':''}">${done?'✓ Cleared':'● Active'}</span>${mine ? `<button type="button" class="quest-more" data-mission-delete="${esc(q.id)}" aria-label="Delete mission"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>` : ''}</div>
     </div>
     <div class="quest-body">
       ${q.description ? `<p style="white-space:pre-wrap;margin:8px 0">${esc(q.description)}</p>` : ''}
@@ -1403,9 +1414,23 @@ document.addEventListener('click', e => {   // tap a mission to open it, tap aga
   const card = e.target.closest('.quest-card[data-qid]');
   if (!card || e.target.closest('button,a,input')) return;
   openMission = openMission === card.dataset.qid ? null : card.dataset.qid;
+  const top = card.getBoundingClientRect().top, list = card.closest('.nm-list');
   document.querySelectorAll('.quest-card[data-qid]').forEach(c => c.classList.toggle('open', c.dataset.qid === openMission));
-  if (openMission) requestAnimationFrame(() => card.scrollIntoView({block: 'nearest', behavior: 'smooth'}));
+  const moved = card.getBoundingClientRect().top - top;   // a card above may have closed
+  if (list) list.scrollTop += moved; else scrollBy(0, moved);
 }, true);
+function askDelete(title){   // iOS-style confirmation sheet; resolves true only for Delete
+  return new Promise(done => {
+    const box = document.createElement('div'); box.id = 'ask';
+    box.innerHTML = `<div role="alertdialog" aria-modal="true" aria-label="Delete mission"><h3>Delete “${esc(title || 'this mission')}”?</h3><p>This mission will be permanently deleted.</p><button type="button" class="del">Delete Mission</button><button type="button">Cancel</button></div>`;
+    box.addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b && e.target !== box) return;
+      box.remove(); done(!!b?.classList.contains('del'));
+    });
+    document.body.append(box);
+  });
+}
 function openAppleMaps(lat,lng){
   lat=Number(lat); lng=Number(lng);
   if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return toast('This mission has no valid coordinates.');
@@ -1939,7 +1964,7 @@ app.addEventListener('click', async e => {
   if(del){
     const q=quests.find(x=>String(x.id)===String(del.dataset.missionDelete));
     if(!q||String(q.owner_id)!==String(me))return toast('Only the mission creator can delete this record.');
-    if(!confirm('Delete this mission permanently?'))return;
+    if(!await askDelete(q.title))return;
     const {error}=await sb.from('quests').delete().eq('id',q.id);
     if(error)return toast('Could not delete mission: '+error.message);
     quests=quests.filter(x=>String(x.id)!==String(q.id));completedMissions.delete(String(q.id));saveMissionProgress();render();toast('Mission removed.');return;
@@ -2111,7 +2136,7 @@ body.mapfull .map-shell .quest-form{position:fixed;z-index:6;left:10px;right:10p
     else if (d.missionComplete) { completedMissions.has(d.missionComplete) ? completedMissions.delete(d.missionComplete) : completedMissions.add(d.missionComplete); saveMissionProgress(); }
     else if (d.route) { const q = quests.find(x => String(x.id) === d.route); if (q) openAppleMaps(q.latitude, q.longitude); return; }
     else if (d.missionDelete) {
-      if (!confirm('Delete this mission permanently?')) return;
+      if (!await askDelete(quests.find(x => String(x.id) === d.missionDelete)?.title)) return;
       const {error} = await sb.from('quests').delete().eq('id', d.missionDelete).eq('owner_id', me);
       if (error) return toast('Could not delete mission: ' + error.message);
       quests = quests.filter(x => String(x.id) !== d.missionDelete);

@@ -615,6 +615,18 @@ body.nonav #nav{display:none}
 #nav.expanded #account-drawer{opacity:1;filter:none}
 }
 </style>
+<style id="soft-edges">
+/* hairline glass edges: a faint lit top, barely-there sides */
+:root{--rim:linear-gradient(180deg,#ffffff40,#ffffff0d 30%,#ffffff08 72%,#ffffff21)}
+.card,button.ghost,.messages-title,.message:not(.me),.message-composer{border-color:#ffffff12!important}
+.card,button.ghost,.messages-title,.message:not(.me){box-shadow:0 10px 30px #00000024,0 1px 4px #0000000f,inset 0 .5px 0 #ffffff1f!important}
+.card::before,button.ghost::before,.messages-title::before,.message-composer::before,.message:not(.me)::before,#toast::before,button:not(.ni,.tgl,.ghost)::before{padding:.5px!important;opacity:.8!important;background:var(--rim)!important}
+@media(max-width:767px){
+  #nav,#nav.expanded{border-color:#ffffff14!important;box-shadow:0 12px 32px #0000002e,0 2px 8px #00000014,inset 0 .5px 0 #ffffff24!important}
+  #nav::before,#nav.expanded::before{padding:.5px;background:var(--rim)}
+  #nav #nav-css-material,#nav.expanded #nav-css-material{border-color:#ffffff0a!important;box-shadow:none!important}
+}
+</style>
 </head>
 <body class="nonav"><div id="bg"></div><div id="toast"></div><nav id="nav"></nav><main id="app"></main>
 <div id="maintenance-screen" role="status" aria-live="polite">

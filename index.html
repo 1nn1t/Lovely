@@ -604,7 +604,7 @@ body.nonav #nav{display:none}
 /* accent copy of the icons, visible only inside the lens */
 #lens-ink{position:absolute;inset:0;z-index:3;pointer-events:none;color:var(--accent)}
 #lens-ink>span{position:absolute;display:flex;align-items:center;justify-content:center}
-#lens-ink .ico{width:27px;height:27px;stroke-width:2}
+#lens-ink .ico{width:27px;height:27px;stroke-width:2;filter:none}
 #nav .ni,#nav .ni.on,#nav .ni.hot,#nav.is-dragging .ni.on{color:var(--ink);opacity:1;transition:none}
 #nav .ni .ico,#nav .ni.on .ico,#nav .ni.hot .ico{transition:none;transform:none}
 #account-drawer{opacity:clamp(0,calc(var(--p,0) * 2.4 - .35),1);filter:blur(max(0px,calc((.7 - var(--p,0)) * 7px)))}
@@ -850,8 +850,8 @@ function setLift(v){ lg.lift = v; nav.classList.toggle('lifted', v); lgStart(); 
 function lgPaint(){
   const el = $('#lens'); if (!el) return;
   const row = $('#nav-row'), W = row.clientWidth, u = (lg.s - 1) / (LIFT - 1), g = clamp(u, 0, 1);
-  const st = clamp(lg.q, 0, .07), p = clamp(mn.p, 0, 1);
-  const w = Math.min(W + 8, (lg.w + (u > 0 ? 22 : 24) * u) * (1 + st)), h = Math.min((49 + 5 * p + (u > 0 ? 13 : -15) * u) * (1 - st * .6), row.clientHeight + 4);
+  const st = clamp(lg.q, 0, .2), p = clamp(mn.p, 0, 1);
+  const w = Math.min(W + 8, (lg.w + (u > 0 ? 36 : 32) * u) * (1 + st)), h = Math.min((49 + 5 * p + (u > 0 ? 31 : -20) * u) * (1 - st * .7), row.clientHeight + 8);
   const x = clamp(lg.x + (lg.w - w) / 2, -9, W - w + 9), H = row.clientHeight, L = row.offsetLeft;
   const G = navItems().map(b => [b.offsetLeft, b.offsetTop, b.offsetWidth, b.offsetHeight]);
   setMotion();
@@ -866,21 +866,27 @@ function lgPaint(){
   }
   navItems().forEach((b, i) => {   // icons swell as the glass passes over them; both copies move together
     const near = Math.max(0, 1 - Math.abs(G[i][0] + G[i][2] / 2 - (x + w / 2)) / G[i][2]);
-    const k = `scale(${(1 + .2 * g * near).toFixed(3)})`, c = ink.children[i];
+    const k = `scale(${(1 + .36 * g * near).toFixed(3)})`, c = ink.children[i];
     Object.assign(c.style, {left: G[i][0] + 'px', top: G[i][1] + 'px', width: G[i][2] + 'px', height: G[i][3] + 'px'});
     b.querySelector('.ico').style.transform = c.firstChild.style.transform = k;
   });
-  ink.style.clipPath = `inset(${(H - h) / 2}px ${W - x - w}px ${(H - h) / 2}px ${x}px round ${h / 2}px)`;
+  const a = x + 3, z = x + w - 3;
+  ink.style.clipPath = `inset(-8px ${W - z}px -8px ${a}px)`;
+  navItems().forEach((b, i) => {
+    const l = a - G[i][0], r = z - G[i][0];
+    b.style.webkitMaskImage = b.style.maskImage = `linear-gradient(90deg,#000 ${l}px,transparent ${l}px,transparent ${r}px,#000 ${r}px)`;
+  });
+  nav.style.overflow = g > .01 && p < .01 ? 'visible' : '';   // let the lifted glass spill past the bar
 }
 function lgStart(){ if (!lg.raf) { lg.last = performance.now(); lg.raf = requestAnimationFrame(lgFrame); } }
 function lgFrame(now){
   const dt = Math.min(.032, (now - lg.last) / 1000); lg.last = now;
-  const ts = lg.lift || (Math.abs(lg.tx - lg.x) > 14 && (lg.tx - lg.x) * lg.vx >= 0) ? LIFT : 1, stretch = lg.drag ? Math.min(.018, Math.abs(lg.vx) / 7000) : 0;
+  const ts = lg.lift || (lg.hold = Math.abs(lg.tx - lg.x) > 14 && (lg.tx - lg.x) * lg.vx >= 0 ? .09 : (lg.hold || 0) - dt) > 0 ? LIFT : 1, stretch = lg.drag ? Math.min(.018, Math.abs(lg.vx) / 7000) : 0;
   const kxT = 1 + (lg.lift ? .008 : 0) + stretch, kyT = 1 + (lg.lift ? .005 : 0) - stretch * .3;
-  [lg.x, lg.vx] = spring(lg.x, lg.vx, lg.tx, lg.drag ? 650 : 230, lg.drag ? 40 : 21, dt);
-  [lg.q, lg.vq] = spring(lg.q, lg.vq, Math.min(.07, Math.abs(lg.vx) / 9000), 420, 34, dt);
+  [lg.x, lg.vx] = spring(lg.x, lg.vx, lg.tx, lg.drag ? 600 : 230, lg.drag ? 36 : 18, dt);
+  [lg.q, lg.vq] = spring(lg.q, lg.vq, Math.min(.2, Math.abs(lg.vx) / 3200), 420, 24, dt);
   [lg.w, lg.vw] = spring(lg.w, lg.vw, lg.tw, 300, 32, dt);
-  [lg.s, lg.vs] = spring(lg.s, lg.vs, ts, 390, ts > 1 ? 30 : 15, dt);
+  [lg.s, lg.vs] = spring(lg.s, lg.vs, ts, 420, ts > 1 ? 27 : 13, dt);
   [lg.kx, lg.vkx] = spring(lg.kx, lg.vkx, kxT, 190, 19, dt);
   [lg.ky, lg.vky] = spring(lg.ky, lg.vky, kyT, 190, 19, dt);
   const max = maxX(lg.w);

@@ -627,6 +627,22 @@ body.nonav #nav{display:none}
   #nav #nav-css-material,#nav.expanded #nav-css-material{border-color:#ffffff0a!important;box-shadow:none!important}
 }
 </style>
+<style id="mission-cards">
+.quest-card[data-qid]{cursor:pointer;border-radius:22px!important;transition:background .25s,padding .3s cubic-bezier(.2,.8,.2,1)}
+.quest-card[data-qid] .quest-body{display:none}
+.quest-card[data-qid] .quest-more{display:none}
+.quest-card[data-qid].open{background:rgba(255,255,255,.11)!important;padding:4px 12px 12px!important;cursor:default}
+.quest-card[data-qid].open .quest-banner{visibility:hidden}
+.quest-card[data-qid].open .quest-body{display:block;animation:quest-in .28s cubic-bezier(.2,.8,.2,1)}
+.quest-side{display:flex;flex-direction:column;align-items:flex-end;gap:8px;align-self:flex-start;flex:none}
+.quest-card[data-qid].open .quest-more{display:grid;place-items:center;width:30px;height:30px;padding:0;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font:800 11px/1 system-ui;box-shadow:none}
+.quest-card .quest-more::before,.quest-card .quest-actions button::before{display:none!important}
+.quest-card[data-qid] .quest-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.quest-card[data-qid] .quest-actions button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:10px;border:0;border-radius:999px;background:rgba(0,0,0,.2);color:#fff;box-shadow:none;font:700 15px/1 -apple-system,system-ui,sans-serif;letter-spacing:0;text-transform:none}
+.quest-actions svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#account-drawer .nm-list{height:38dvh;max-height:38dvh}
+@keyframes quest-in{from{opacity:0;transform:translateY(-6px)}}
+</style>
 </head>
 <body class="nonav"><div id="bg"></div><div id="toast"></div><nav id="nav"></nav><main id="app"></main>
 <div id="maintenance-screen" role="status" aria-live="polite">
@@ -1360,29 +1376,36 @@ function syncReply(){   // after every render: restore the bar where the spring 
   if (Math.abs(rp.p - rpTarget()) > .001) rpTo(rpTarget(), rp.v); else rpDone();
 }
 function setReply(r){ if (replyTo) replyGhost = replyTo; replyTo = r; if (r) replyGhost = null; render(); if (r) $('#nt')?.focus(); }
+let openMission = null;
 function questCard(q){
   const owner = people[q.owner_id] || {}, av = owner.avatar_url && urlCache[owner.avatar_url];
   const items = Array.isArray(q.items) ? q.items : [], done = missionDone(q.id);
   const accent = /^#[0-9a-f]{6}$/i.test(q.accent || '') ? q.accent : '#ff6b9a';
   const ownerBorder = /^#[0-9a-f]{6}$/i.test(owner.border_color || '') ? owner.border_color : accent;
   const mine = String(q.owner_id) === String(me);
-  return `<article class="quest-card" style="--quest-accent:${accent};--quest-border:${esc(ownerBorder)}">
+  return `<article class="quest-card${openMission === String(q.id) ? ' open' : ''}" data-qid="${esc(q.id)}" style="--quest-accent:${accent};--quest-border:${esc(ownerBorder)}">
     <div class="quest-banner"></div>
     <div class="quest-head">${av ? `<img class="quest-avatar" src="${esc(av)}" alt="">` : '<div class="quest-avatar" style="display:grid;place-items:center">🎯</div>'}
       <div style="min-width:0;flex:1"><div class="quest-title">${esc(q.title)}</div><div class="quest-appreciation"><span class="heart">＋♥</span><span>${esc(owner.name || 'Someone')} will appreciate this</span></div><div class="quest-meta">${esc(owner.name || 'Unknown operative')} · ${new Date(q.created_at).toLocaleString()}</div></div>
-      <span class="quest-status ${done?'done':''}">${done?'✓ Cleared':'● Active'}</span>
+      <div class="quest-side">${mine ? `<button type="button" class="quest-more" data-mission-delete="${esc(q.id)}" aria-label="Delete mission">&#8226;&#8226;&#8226;</button>` : ''}<span class="quest-status ${done?'done':''}">${done?'✓ Cleared':'● Active'}</span></div>
     </div>
     <div class="quest-body">
       ${q.description ? `<p style="white-space:pre-wrap;margin:8px 0">${esc(q.description)}</p>` : ''}
       ${items.length ? `<div style="margin-top:8px">${items.map(it=>`<div class="quest-check">▢ ${esc(it)}</div>`).join('')}</div>`:''}
       <div class="quest-actions">
-        <button data-mission-complete="${esc(q.id)}">${done?'Replay mission':'Mark complete'}</button>
-        <button class="ghost" data-route="${esc(q.id)}">Set destination</button>
-        ${mine ? `<button class="ghost" data-mission-delete="${esc(q.id)}">Delete</button>` : ''}
+        <button type="button" data-route="${esc(q.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19v-5a5 5 0 0 1 5-5h9M15 5l4 4-4 4"/></svg>Directions</button>
+        <button type="button" data-mission-complete="${esc(q.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${done?'M5 12a7 7 0 1 0 2-5M5 4v4h4':'M5 13l4 4L19 7'}"/></svg>${done?'Replay':'Complete'}</button>
       </div>
     </div>
   </article>`;
 }
+document.addEventListener('click', e => {   // tap a mission to open it, tap again to close
+  const card = e.target.closest('.quest-card[data-qid]');
+  if (!card || e.target.closest('button,a,input')) return;
+  openMission = openMission === card.dataset.qid ? null : card.dataset.qid;
+  document.querySelectorAll('.quest-card[data-qid]').forEach(c => c.classList.toggle('open', c.dataset.qid === openMission));
+  if (openMission) requestAnimationFrame(() => card.scrollIntoView({block: 'nearest', behavior: 'smooth'}));
+}, true);
 function openAppleMaps(lat,lng){
   lat=Number(lat); lng=Number(lng);
   if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return toast('This mission has no valid coordinates.');
